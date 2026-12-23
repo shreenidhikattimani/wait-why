@@ -23,11 +23,13 @@ import {
   recordQuizAttempt,
   saveProgress,
   scheduleRetry,
+  setCreatureColorPref,
   toggleBookmark,
 } from './lib/storage.ts';
 import type {
   AppView,
   ChapterId,
+  CreatureColor,
   DrillRecord,
   ErrorTag,
   QuizAttempt,
@@ -237,6 +239,15 @@ export function App() {
     setProgress(next);
   }, []);
 
+  const handleChangeCreatureColor = useCallback(
+    (color: CreatureColor) => {
+      persist((prev) => setCreatureColorPref(prev, color));
+    },
+    [persist],
+  );
+
+  const creatureColor: CreatureColor = progress.creatureColor ?? 'blue';
+
   const activeRetry = useMemo(
     () => progress.retries.find((r) => r.id === activeRetryId) ?? null,
     [progress.retries, activeRetryId],
@@ -309,6 +320,8 @@ export function App() {
             speechSnapshot={speechSnapshot}
             muted={muted}
             onToggleMute={handleToggleMute}
+            creatureColor={creatureColor}
+            onChangeCreatureColor={handleChangeCreatureColor}
             delayNextReplyMs={delayNextReplyMs}
             onConsumeDelayAfterUse={() => setDelayNextReplyMs(0)}
             onBack={() => setView('chapters')}
@@ -334,6 +347,8 @@ export function App() {
             speechSnapshot={speechSnapshot}
             muted={muted}
             onToggleMute={handleToggleMute}
+            creatureColor={creatureColor}
+            onChangeCreatureColor={handleChangeCreatureColor}
             delayNextReplyMs={delayNextReplyMs}
             onConsumeDelayAfterUse={() => setDelayNextReplyMs(0)}
             onLessonStarted={handleLessonStarted}

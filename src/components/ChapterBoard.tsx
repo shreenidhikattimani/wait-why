@@ -1,13 +1,28 @@
-import type { ChapterDefinition } from '../types/tutor.ts';
+import type { ChapterDefinition, CreatureColor, CreatureState, StepId } from '../types/tutor.ts';
 import type { GenericBoardState } from '../lib/chapterBoardState.ts';
+import { Creature } from './Creature.tsx';
 
 interface ChapterBoardProps {
   chapter: ChapterDefinition;
   board: GenericBoardState;
   onSelectStep: (stepId: string) => void;
+  creatureState: CreatureState;
+  creatureLabel: string;
+  creatureGlance: StepId;
+  creatureColor: CreatureColor;
+  onChangeCreatureColor: (color: CreatureColor) => void;
 }
 
-export function ChapterBoard({ chapter, board, onSelectStep }: ChapterBoardProps) {
+export function ChapterBoard({
+  chapter,
+  board,
+  onSelectStep,
+  creatureState,
+  creatureLabel,
+  creatureGlance,
+  creatureColor,
+  onChangeCreatureColor,
+}: ChapterBoardProps) {
   const steps = chapter.lessonSteps;
   const currentStep = steps.find((s) => s.id === board.currentStepId) ?? steps[0];
   const isInterrupted = board.phase === 'interrupted';
@@ -140,12 +155,25 @@ export function ChapterBoard({ chapter, board, onSelectStep }: ChapterBoardProps
         })}
       </div>
 
-      <div className="board__progress" aria-hidden="true">
-        <div
-          className={`board__progress-fill ${isInterrupted ? 'is-frozen' : ''}`}
-          style={{
-            width: `${board.phase === 'completed' || board.phase === 'waiting' ? 100 : progressPct}%`,
-          }}
+      <div className="board__footer">
+        <div className="board__progress-wrap">
+          <span className="board__corner-hint">Tap any step on the board to ask why</span>
+          <div className="board__progress" aria-hidden="true">
+            <div
+              className={`board__progress-fill ${isInterrupted ? 'is-frozen' : ''}`}
+              style={{
+                width: `${board.phase === 'completed' || board.phase === 'waiting' ? 100 : progressPct}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        <Creature
+          state={creatureState}
+          glanceTarget={creatureGlance}
+          color={creatureColor}
+          onChangeColor={onChangeCreatureColor}
+          label={creatureLabel}
         />
       </div>
     </section>

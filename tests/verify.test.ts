@@ -68,6 +68,7 @@ import {
   recordQuizAttempt,
   saveProgress,
   scheduleRetry,
+  setCreatureColorPref,
   toggleBookmark,
   type StorageLike,
 } from '../src/lib/storage.ts';
@@ -431,6 +432,17 @@ test('Storage persistence, legacy v1 migration, drills, bookmarks, streak, mista
   assert.deepEqual(migrated.chapterLessons, {});
   assert.deepEqual(migrated.drills, []);
   assert.deepEqual(migrated.bookmarks, []);
+  assert.equal(migrated.creatureColor, 'blue');
+
+  // Creature color preference persists all 3 choices and rejects invalid values.
+  for (const c of ['blue', 'green', 'yellow'] as const) {
+    const withColor = setCreatureColorPref(migrated, c);
+    assert.equal(hydrateState(JSON.stringify(withColor)).creatureColor, c);
+  }
+  assert.equal(
+    hydrateState(JSON.stringify({ ...migrated, creatureColor: 'purple' })).creatureColor,
+    'blue',
+  );
 
   // Day-4 checks remain pure.
   assert.equal(getDueRetries(reloaded.state.retries, t0, false).length, 0);

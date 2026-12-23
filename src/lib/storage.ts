@@ -2,6 +2,7 @@ import { THREE_DAYS_MS } from '../data/chapter.ts';
 import type {
   ChapterId,
   ChapterLessonProgress,
+  CreatureColor,
   DrillRecord,
   ErrorTag,
   LessonProgress,
@@ -33,6 +34,7 @@ export function createEmptyState(): StorageSchemaV1 {
     chapterLessons: {},
     drills: [],
     bookmarks: [],
+    creatureColor: 'blue',
   };
 }
 
@@ -161,6 +163,13 @@ export function hydrateState(rawJson: string | null): StorageSchemaV1 {
       ? Array.from(new Set(parsed.bookmarks.filter((b): b is string => typeof b === 'string')))
       : [];
 
+    const creatureColor: CreatureColor =
+      parsed.creatureColor === 'green' ||
+      parsed.creatureColor === 'yellow' ||
+      parsed.creatureColor === 'blue'
+        ? parsed.creatureColor
+        : 'blue';
+
     return {
       version: 1,
       lesson,
@@ -169,6 +178,7 @@ export function hydrateState(rawJson: string | null): StorageSchemaV1 {
       chapterLessons,
       drills,
       bookmarks,
+      creatureColor,
     };
   } catch {
     return createEmptyState();
@@ -306,6 +316,16 @@ export function toggleBookmark(state: StorageSchemaV1, itemId: string): StorageS
   return {
     ...state,
     bookmarks: Array.from(prev),
+  };
+}
+
+export function setCreatureColorPref(
+  state: StorageSchemaV1,
+  creatureColor: CreatureColor,
+): StorageSchemaV1 {
+  return {
+    ...state,
+    creatureColor,
   };
 }
 

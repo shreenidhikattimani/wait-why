@@ -16,6 +16,8 @@ export type ExamTag = 'SSC CGL' | 'IBPS / Banking' | 'UPSC CSAT' | 'CAT Quant';
 
 export type CreatureState = 'waiting' | 'teaching' | 'listening';
 
+export type CreatureColor = 'blue' | 'green' | 'yellow';
+
 export type ErrorTag =
   | 'used_original_base'
   | 'combined_rates'
@@ -346,6 +348,7 @@ export interface StorageSchemaV1 {
   chapterLessons?: Partial<Record<ChapterId, ChapterLessonProgress>>;
   drills?: DrillRecord[];
   bookmarks?: string[];
+  creatureColor?: CreatureColor;
 }
 
 export type AppView =

@@ -18,9 +18,8 @@ import {
   type GenericBoardState,
 } from '../lib/chapterBoardState.ts';
 import type { SpeechEngine, SpeechSnapshot } from '../lib/speech.ts';
-import type { ChapterDefinition, CreatureState, LessonReply, StepId } from '../types/tutor.ts';
+import type { ChapterDefinition, CreatureColor, CreatureState, LessonReply, StepId } from '../types/tutor.ts';
 import { ChapterBoard } from './ChapterBoard.tsx';
-import { Creature } from './Creature.tsx';
 
 interface ChapterTeachViewProps {
   chapter: ChapterDefinition;
@@ -28,6 +27,8 @@ interface ChapterTeachViewProps {
   speechSnapshot: SpeechSnapshot;
   muted: boolean;
   onToggleMute: () => void;
+  creatureColor: CreatureColor;
+  onChangeCreatureColor: (color: CreatureColor) => void;
   delayNextReplyMs: number;
   onConsumeDelayAfterUse: () => void;
   onLessonStarted: () => void;
@@ -41,6 +42,8 @@ export function ChapterTeachView({
   speechSnapshot,
   muted,
   onToggleMute,
+  creatureColor,
+  onChangeCreatureColor,
   delayNextReplyMs,
   onConsumeDelayAfterUse,
   onLessonStarted,
@@ -301,14 +304,18 @@ export function ChapterTeachView({
 
       <div className={`lesson-stage ${isInterrupted ? 'is-split' : ''}`}>
         <div className="lesson-stage__board">
-          <ChapterBoard chapter={chapter} board={board} onSelectStep={handleSelectStep} />
+          <ChapterBoard
+            chapter={chapter}
+            board={board}
+            onSelectStep={handleSelectStep}
+            creatureState={creatureState}
+            creatureLabel={creatureState === 'teaching' ? (muted ? 'Speaking (muted)' : 'Speaking') : creatureState === 'listening' ? 'Listening' : 'Waiting'}
+            creatureGlance={glanceTarget}
+            creatureColor={creatureColor}
+            onChangeCreatureColor={onChangeCreatureColor}
+          />
 
           <section className="caption-strip" aria-label="Tutor caption">
-            <Creature
-              state={creatureState}
-              glanceTarget={glanceTarget}
-              label={creatureState === 'teaching' ? (muted ? 'Teaching (muted)' : 'Teaching') : creatureState === 'listening' ? 'Listening' : 'Waiting'}
-            />
             <div className="caption-strip__body">
               <div className="caption-strip__meta">
                 <span className="eyebrow">

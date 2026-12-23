@@ -1,6 +1,6 @@
 # Wait, Why? — Quantitative Aptitude Tutor & Teaching Library
 
-An offline-first, board-first React + TypeScript quantitative aptitude tutor for **Indian competitive exams** (SSC CGL, IBPS / Banking, UPSC CSAT, and CAT Quant), built for **Windows Chrome** and **iPhone Safari** with warm white paper, dark ink, one deep teal accent, silent-first study, and zero paid API calls.
+An offline-first, board-first React + TypeScript quantitative aptitude tutor for **Indian competitive exams** (SSC CGL, IBPS / Banking, UPSC CSAT, and CAT Quant), built for **Windows Chrome** and **iPhone Safari** with a crisp white board (`#FFFFFF`), ink (`#1D2433`), blue (`#2447D8`), yellow highlight (`#FFE45C`), green bookmark (`#0E8A6A`), **Kalam** handwriting for board math, **Atkinson Hyperlegible** for the interface, an original SVG corner creature with 3 color choices, mobile-first bottom action buttons, safe-area padding, reduced-motion support, and zero paid API calls.
 
 ## What’s inside
 

@@ -18,8 +18,7 @@ import {
   type BoardState,
 } from '../lib/boardState.ts';
 import type { SpeechEngine, SpeechSnapshot } from '../lib/speech.ts';
-import type { CreatureState, LessonReply, StepId } from '../types/tutor.ts';
-import { Creature } from './Creature.tsx';
+import type { CreatureColor, CreatureState, LessonReply, StepId } from '../types/tutor.ts';
 import { Whiteboard } from './Whiteboard.tsx';
 
 export interface TeachTelemetry {
@@ -39,6 +38,8 @@ interface TeachViewProps {
   speechSnapshot: SpeechSnapshot;
   muted: boolean;
   onToggleMute: () => void;
+  creatureColor: CreatureColor;
+  onChangeCreatureColor: (color: CreatureColor) => void;
   delayNextReplyMs: number;
   onConsumeDelayAfterUse: () => void;
   onLessonStarted: () => void;
@@ -61,6 +62,8 @@ export function TeachView({
   speechSnapshot,
   muted,
   onToggleMute,
+  creatureColor,
+  onChangeCreatureColor,
   delayNextReplyMs,
   onConsumeDelayAfterUse,
   onLessonStarted,
@@ -405,8 +408,8 @@ export function TeachView({
   const creatureLabel =
     creatureState === 'teaching'
       ? muted
-        ? 'Teaching (muted)'
-        : 'Teaching'
+        ? 'Speaking (muted)'
+        : 'Speaking'
       : creatureState === 'listening'
         ? 'Listening'
         : 'Waiting';
@@ -447,16 +450,19 @@ export function TeachView({
       {/* Main split workspace: side-by-side on desktop, board-above-sheet on iPhone */}
       <div className={`lesson-stage ${isInterrupted ? 'is-split' : ''}`}>
         <div className="lesson-stage__board">
-          {/* Interactive warm-white board */}
-          <Whiteboard board={board} onSelectStep={handleSelectBoardStep} />
+          {/* Interactive white board with original SVG creature in its corner */}
+          <Whiteboard
+            board={board}
+            onSelectStep={handleSelectBoardStep}
+            creatureState={creatureState}
+            creatureLabel={creatureLabel}
+            creatureGlance={glanceTarget}
+            creatureColor={creatureColor}
+            onChangeCreatureColor={onChangeCreatureColor}
+          />
 
-          {/* Creature + synchronized caption strip */}
+          {/* Compact synchronized caption strip */}
           <section className="caption-strip" aria-label="Tutor caption">
-            <Creature
-              state={creatureState}
-              glanceTarget={glanceTarget}
-              label={creatureLabel}
-            />
             <div className="caption-strip__body">
               <div className="caption-strip__meta">
                 <span className="eyebrow">

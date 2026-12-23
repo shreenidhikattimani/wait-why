@@ -2609,3 +2609,637 @@ input:focus-visible {
     margin-bottom: 16px;
   }
 }
+
+
+/* ================================================================
+ * Design System Refresh:
+ * White board (#FFFFFF), Ink (#1D2433), Blue (#2447D8),
+ * Yellow highlight (#FFE45C), Green bookmark (#0E8A6A).
+ * Kalam for board writing, Atkinson Hyperlegible for interface.
+ * Mobile-first large bottom buttons, safe-area padding, zero x-scroll.
+ * ================================================================ */
+
+:root {
+  --bg: #f4f6fb;
+  --board: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #eef1f8;
+  --border: #d8deec;
+  --border-strong: #b6c0d8;
+
+  --ink: #1d2433;
+  --ink-muted: #465066;
+  --ink-subtle: #5f6a82;
+
+  --blue: #2447d8;
+  --blue-hover: #1b36b0;
+  --blue-soft: #ebf0ff;
+  --blue-border: #b3c2f7;
+
+  --yellow: #ffe45c;
+  --yellow-soft: #fff5b8;
+  --yellow-border: #e0c335;
+
+  --green: #0e8a6a;
+  --green-hover: #0a6e54;
+  --green-soft: #e6f5f0;
+  --green-border: #8ad1bc;
+
+  /* Map legacy tokens so every component updates consistently */
+  --teal: var(--blue);
+  --teal-hover: var(--blue-hover);
+  --teal-soft: var(--blue-soft);
+  --teal-border: var(--blue-border);
+
+  --font-board: 'Kalam', 'Atkinson Hyperlegible', 'Segoe Print', 'Bradley Hand', cursive, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Zero sideways scrolling everywhere */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.app-shell,
+.app-main,
+.page-view,
+.teach-view,
+.lesson-stage,
+.lesson-stage__board,
+.board,
+.board-lines,
+.board-line,
+.quiz-view,
+.home-view {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.app-shell {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+/* Kalam handwriting strictly for board writing & math notes */
+.board__summary-eq,
+.board-line__desc,
+.board-arrow__note,
+.num-chip__text,
+.chapter-card__eq,
+.reply-bubble__visual,
+.guide-card__highlight {
+  font-family: var(--font-board);
+  letter-spacing: 0.005em;
+}
+
+.board__summary-eq {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.board-line__desc {
+  font-size: 1.08rem;
+  color: var(--ink);
+}
+
+.board-arrow__note {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.num-chip__text {
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* Pure crisp white board with ink border and generous breathing room */
+.board {
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  padding: 16px 18px 12px;
+  box-shadow: 0 6px 0 rgba(29, 36, 51, 0.06), 0 10px 28px rgba(29, 36, 51, 0.06);
+}
+
+.board__header {
+  border-bottom: 1.5px dashed var(--border-strong);
+}
+
+.board-line.is-active {
+  background: var(--yellow-soft);
+  border-color: var(--yellow-border);
+}
+
+.board-line.is-asking {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+}
+
+.board-line.is-paused-here {
+  background: var(--surface-soft);
+  border-color: var(--ink);
+  border-style: dashed;
+}
+
+/* Yellow highlighter swoosh markers on board */
+.line-marker--teach {
+  background: var(--yellow);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+
+.line-marker--asking {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.line-marker--paused {
+  background: var(--yellow-soft);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+
+/* Hand-drawn SVG strokes: blue circle/arrow + yellow highlighter underline */
+.ink-mark {
+  stroke: var(--blue);
+  stroke-width: 2.8;
+}
+
+.ink-mark--underline {
+  stroke: var(--yellow);
+  stroke-width: 6.5;
+  opacity: 0.92;
+}
+
+.ink-mark--underline-soft {
+  stroke: var(--blue);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+
+.board__progress-fill {
+  background: var(--blue);
+}
+
+.board__progress-fill.is-frozen {
+  background: var(--yellow-border);
+}
+
+/* Board corner footer containing progress line + small original SVG creature */
+.board__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.board__progress-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.board__corner-hint {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-subtle);
+}
+
+.board__progress {
+  margin-top: 0;
+  height: 6px;
+  background: var(--surface-soft);
+}
+
+/* Corner creature + 3 color choice swatches */
+.creature {
+  flex-shrink: 0;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.creature__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.creature__swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.creature-swatch {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  padding: 0;
+  position: relative;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.creature-swatch:hover {
+  transform: scale(1.1);
+}
+
+.creature-swatch.is-selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
+}
+
+.creature__avatar {
+  line-height: 0;
+}
+
+.creature__svg {
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.creature__halo {
+  fill: var(--surface-soft);
+}
+
+.creature--teaching .creature__halo {
+  fill: var(--yellow-soft);
+}
+
+.creature--listening .creature__halo {
+  fill: var(--blue-soft);
+}
+
+.creature--waiting .creature__halo {
+  fill: var(--green-soft);
+}
+
+.creature__mouth-teaching {
+  transform-origin: 40px 47.2px;
+  animation: creature-speak 0.42s ease-in-out infinite alternate;
+}
+
+.creature__waves {
+  animation: creature-wave 0.9s ease-in-out infinite alternate;
+}
+
+.creature__idle-dot {
+  animation: creature-pulse 1.8s ease-in-out infinite alternate;
+}
+
+.creature__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-subtle);
+  padding-right: 4px;
+}
+
+.creature--teaching .creature__label {
+  color: var(--blue);
+}
+
+.creature--listening .creature__label {
+  color: var(--ink);
+  background: var(--yellow);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.creature--waiting .creature__label {
+  color: var(--green);
+}
+
+@keyframes creature-speak {
+  from {
+    transform: scaleY(0.5);
+  }
+  to {
+    transform: scaleY(1.22);
+  }
+}
+
+@keyframes creature-wave {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes creature-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Yellow highlights & Green bookmark accents across the entire app */
+.highlight-mark {
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.bookmark-btn {
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.bookmark-btn.is-saved {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+.status-badge--ok,
+.topnav__badge {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+.option-btn.is-correct,
+.feedback-panel.is-ok,
+.retry-schedule-box {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.option-btn.is-correct {
+  color: var(--green);
+}
+
+.option-btn.is-correct .option-btn__dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.option-btn__tag--ok {
+  color: var(--green);
+  background: #ffffff;
+  border: 1px solid var(--green-border);
+}
+
+.mastery-bar__fill {
+  background: var(--green);
+}
+
+.preview-banner {
+  background: var(--yellow-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.revision-law {
+  background: var(--yellow-soft);
+  border: 1.5px solid var(--yellow-border);
+}
+
+.due-primary {
+  background: var(--yellow-soft);
+  border: 2px solid var(--ink);
+}
+
+.callout-strip {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+}
+
+.diff-badge--foundation {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.diff-badge--challenge {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.teal-cell {
+  color: var(--blue);
+}
+
+.guide-card__highlight {
+  background: var(--yellow-soft);
+  border: 1.5px solid var(--yellow-border);
+  color: var(--ink);
+}
+
+.trap-card {
+  border-left: 4px solid var(--yellow-border);
+}
+
+.trap-card__fix {
+  color: var(--green);
+}
+
+.review-item.is-ok {
+  border-left: 4px solid var(--green);
+}
+
+.review-item.is-miss {
+  border-left: 4px solid var(--blue);
+}
+
+.reply-bubble {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+}
+
+.reply-bubble__visual {
+  background: var(--yellow-soft);
+  border-color: var(--yellow-border);
+  color: var(--ink);
+}
+
+.doubt-sheet {
+  border: 2px solid var(--blue);
+}
+
+/* Primary action buttons — high-contrast, crisp blue */
+.btn--primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+
+.btn--secondary {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--yellow-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.btn--lg {
+  min-height: 52px;
+}
+
+/* Top navigation bar — clean wrap, no horizontal overflow */
+.topnav {
+  border: 1.5px solid var(--border-strong);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.topnav__brand {
+  color: var(--blue);
+}
+
+.topnav__link.is-active {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+/* Mobile-first large buttons anchored cleanly at the bottom with safe-area padding */
+@media (max-width: 760px) {
+  .teach-view {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .teach-view.has-doubt-open {
+    padding-bottom: calc(46dvh + env(safe-area-inset-bottom));
+  }
+
+  .control-row {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    padding: 10px max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 2px solid var(--ink);
+    box-shadow: 0 -6px 20px rgba(29, 36, 51, 0.08);
+    display: flex;
+    gap: 8px;
+  }
+
+  .control-row > .btn {
+    flex: 1 1 0;
+    min-height: 52px;
+    font-size: 1rem;
+  }
+
+  .control-row .step-jumps {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .doubt-sheet__actions .btn {
+    min-height: 52px;
+    font-size: 0.98rem;
+  }
+
+  .question-card__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .question-card__actions .btn {
+    width: 100%;
+    min-height: 52px;
+    font-size: 1rem;
+  }
+
+  .tag-confirm-box__actions {
+    flex-direction: column;
+  }
+
+  .tag-confirm-box__actions .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .hero__actions .btn,
+  .due-primary__actions .btn,
+  .complete-card__actions .btn {
+    width: 100%;
+    min-height: 52px;
+  }
+
+  .board__footer {
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .creature__swatches {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .creature__row {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .creature-swatch {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
+
+/* Strictly honor prefers-reduced-motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  .creature__svg,
+  .creature__mouth-teaching,
+  .creature__waves,
+  .creature__idle-dot,
+  .creature-swatch,
+  .ink-mark--draw,
+  .ink-mark--underline,
+  .ink-mark--underline-soft,
+  .mastery-bar__fill,
+  .btn,
+  .board-line,
+  .board__progress-fill,
+  .topnav__link,
+  .tab-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

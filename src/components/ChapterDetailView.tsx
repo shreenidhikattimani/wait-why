@@ -3,6 +3,7 @@ import { TRAP_GUIDE, WORKED_EXAMPLES } from '../data/library.ts';
 import type { SpeechEngine, SpeechSnapshot } from '../lib/speech.ts';
 import type {
   ChapterDefinition,
+  CreatureColor,
   Difficulty,
   QuizQuestion,
   StorageSchemaV1,
@@ -19,6 +20,8 @@ interface ChapterDetailViewProps {
   speechSnapshot: SpeechSnapshot;
   muted: boolean;
   onToggleMute: () => void;
+  creatureColor: CreatureColor;
+  onChangeCreatureColor: (color: CreatureColor) => void;
   delayNextReplyMs: number;
   onConsumeDelayAfterUse: () => void;
   onBack: () => void;
@@ -37,6 +40,8 @@ export function ChapterDetailView({
   speechSnapshot,
   muted,
   onToggleMute,
+  creatureColor,
+  onChangeCreatureColor,
   delayNextReplyMs,
   onConsumeDelayAfterUse,
   onBack,
@@ -146,6 +151,8 @@ export function ChapterDetailView({
             speechSnapshot={speechSnapshot}
             muted={muted}
             onToggleMute={onToggleMute}
+            creatureColor={creatureColor}
+            onChangeCreatureColor={onChangeCreatureColor}
             delayNextReplyMs={delayNextReplyMs}
             onConsumeDelayAfterUse={onConsumeDelayAfterUse}
             onLessonStarted={onChapterLessonStarted}

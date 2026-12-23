@@ -1,10 +1,16 @@
 import { LESSON_STEP_BY_ID, LESSON_STEPS } from '../data/chapter.ts';
 import type { BoardState } from '../lib/boardState.ts';
-import type { StepId } from '../types/tutor.ts';
+import type { CreatureColor, CreatureState, StepId } from '../types/tutor.ts';
+import { Creature } from './Creature.tsx';
 
 interface WhiteboardProps {
   board: BoardState;
   onSelectStep: (stepId: StepId) => void;
+  creatureState: CreatureState;
+  creatureLabel: string;
+  creatureGlance: StepId;
+  creatureColor: CreatureColor;
+  onChangeCreatureColor: (color: CreatureColor) => void;
 }
 
 /**
@@ -18,7 +24,15 @@ interface WhiteboardProps {
  *     s96:  teal underline draws beneath ₹120 as "the discount uses the new price" plays
  * - Earlier steps always stay visible.
  */
-export function Whiteboard({ board, onSelectStep }: WhiteboardProps) {
+export function Whiteboard({
+  board,
+  onSelectStep,
+  creatureState,
+  creatureLabel,
+  creatureGlance,
+  creatureColor,
+  onChangeCreatureColor,
+}: WhiteboardProps) {
   const currentStep = LESSON_STEP_BY_ID[board.currentStepId];
   const isInterrupted = board.phase === 'interrupted';
 
@@ -211,18 +225,31 @@ export function Whiteboard({ board, onSelectStep }: WhiteboardProps) {
         })}
       </div>
 
-      {/* Subtle line-progress bar */}
-      <div className="board__progress" aria-hidden="true">
-        <div
-          className={`board__progress-fill ${isInterrupted ? 'is-frozen' : ''}`}
-          data-testid="board-progress-bar"
-          style={{
-            width: `${
-              board.phase === 'completed' || board.phase === 'waiting'
-                ? 100
-                : progressPct
-            }%`,
-          }}
+      {/* Board corner footer: progress line + original SVG creature with 3 color choices */}
+      <div className="board__footer">
+        <div className="board__progress-wrap">
+          <span className="board__corner-hint">Tap any number on the board to ask why</span>
+          <div className="board__progress" aria-hidden="true">
+            <div
+              className={`board__progress-fill ${isInterrupted ? 'is-frozen' : ''}`}
+              data-testid="board-progress-bar"
+              style={{
+                width: `${
+                  board.phase === 'completed' || board.phase === 'waiting'
+                    ? 100
+                    : progressPct
+                }%`,
+              }}
+            />
+          </div>
+        </div>
+
+        <Creature
+          state={creatureState}
+          glanceTarget={creatureGlance}
+          color={creatureColor}
+          onChangeColor={onChangeCreatureColor}
+          label={creatureLabel}
         />
       </div>
     </section>
