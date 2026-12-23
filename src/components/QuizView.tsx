@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   ERROR_TAG_ORDER,
   ERROR_TAGS,
-  getQuestionById,
   getRetryIdForTag,
 } from '../data/chapter.ts';
+import { getQuestionAnywhere } from '../data/chapters/index.ts';
 import { formatDueDate, formatDueWeekday } from '../lib/storage.ts';
 import type {
   ErrorTag,
@@ -126,6 +126,7 @@ export function QuizView({
       const attempt: QuizAttempt = {
         id: `att_${question.id}_${Date.now()}`,
         questionId: question.id,
+        chapterId: question.chapterId ?? 'percentages',
         mode: mode === 'review' ? 'due_review' : 'practice',
         selectedOptionId: chosenOption.id,
         isCorrect: true,
@@ -188,6 +189,7 @@ export function QuizView({
     const attempt: QuizAttempt = {
       id: `att_${question.id}_${Date.now()}`,
       questionId: question.id,
+      chapterId: question.chapterId ?? 'percentages',
       mode: mode === 'review' ? 'due_review' : 'practice',
       selectedOptionId: chosenOption.id,
       isCorrect: false,
@@ -320,7 +322,13 @@ export function QuizView({
       <article className="question-card" data-testid="question-card">
         <div className="question-card__meta">
           <span className="eyebrow">{question.title}</span>
-          <span className="question-card__context">{question.contextLabel}</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {question.difficulty && (
+              <span className={`diff-badge diff-badge--${question.difficulty}`}>{question.difficulty}</span>
+            )}
+            {question.examTag && <span className="status-badge">{question.examTag}</span>}
+            <span className="question-card__context">{question.contextLabel}</span>
+          </div>
         </div>
 
         <h1 className="question-card__prompt">{question.prompt}</h1>
@@ -550,7 +558,7 @@ export function QuizView({
                         : `Still bringing you a fresh one on ${formatDueWeekday(scheduledInfo.retry.dueAt)} (no duplicate created).`}
                     </strong>
                     <p>
-                      {getQuestionById(scheduledInfo.retry.retryQuestionId)?.contextLabel ??
+                      {getQuestionAnywhere(scheduledInfo.retry.retryQuestionId)?.contextLabel ??
                         'Fresh variant'}{' '}
                       · Real due date: <strong>{formatDueDate(scheduledInfo.retry.dueAt)}</strong>.
                       The question and answer stay hidden until you open it.

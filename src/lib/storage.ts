@@ -1,5 +1,8 @@
 import { THREE_DAYS_MS } from '../data/chapter.ts';
 import type {
+  ChapterId,
+  ChapterLessonProgress,
+  DrillRecord,
   ErrorTag,
   LessonProgress,
   QuizAttempt,
@@ -27,6 +30,9 @@ export function createEmptyState(): StorageSchemaV1 {
     },
     attempts: [],
     retries: [],
+    chapterLessons: {},
+    drills: [],
+    bookmarks: [],
   };
 }
 
@@ -54,8 +60,6 @@ export function deduplicateRetries(retries: ScheduledRetry[]): ScheduledRetry[] 
       continue;
     }
 
-    // Prefer a pending record over an old completed one ONLY if the new trigger is newer.
-    // If both are pending, merge attempt references and keep the earliest dueAt.
     if (existing.completedAt === null && raw.completedAt === null) {
       byKey.set(dedupeKey, {
         ...existing,
@@ -75,7 +79,6 @@ export function deduplicateRetries(retries: ScheduledRetry[]): ScheduledRetry[] 
         ),
       });
     } else if (existing.completedAt === null && raw.completedAt !== null) {
-      // Keep the active pending record intact unless the completed one is strictly newer.
       if (raw.completedAt > existing.lastTriggeredAt) {
         byKey.set(dedupeKey, {
           ...raw,
@@ -86,7 +89,6 @@ export function deduplicateRetries(retries: ScheduledRetry[]): ScheduledRetry[] 
         });
       }
     } else {
-      // Both completed: keep the most recent completion.
       const keep = (raw.completedAt ?? 0) >= (existing.completedAt ?? 0) ? raw : existing;
       byKey.set(dedupeKey, {
         ...keep,
@@ -143,11 +145,30 @@ export function hydrateState(rawJson: string | null): StorageSchemaV1 {
         )
       : [];
 
+    const chapterLessons: Partial<Record<ChapterId, ChapterLessonProgress>> =
+      parsed.chapterLessons && typeof parsed.chapterLessons === 'object'
+        ? parsed.chapterLessons
+        : {};
+
+    const drills = Array.isArray(parsed.drills)
+      ? parsed.drills.filter(
+          (d): d is DrillRecord =>
+            Boolean(d) && typeof d.id === 'string' && typeof d.completedAt === 'number',
+        )
+      : [];
+
+    const bookmarks = Array.isArray(parsed.bookmarks)
+      ? Array.from(new Set(parsed.bookmarks.filter((b): b is string => typeof b === 'string')))
+      : [];
+
     return {
       version: 1,
       lesson,
       attempts,
       retries,
+      chapterLessons,
+      drills,
+      bookmarks,
     };
   } catch {
     return createEmptyState();
@@ -183,6 +204,9 @@ export function saveProgress(
       ...state,
       version: 1,
       retries: deduplicateRetries(state.retries),
+      chapterLessons: state.chapterLessons ?? {},
+      drills: state.drills ?? [],
+      bookmarks: state.bookmarks ?? [],
     };
     target.setItem(STORAGE_KEY, JSON.stringify(normalized));
     return true;
@@ -216,14 +240,80 @@ function safeLocalStorage(): StorageLike | null {
   }
 }
 
-/**
- * Schedules a fresh retry 3 days later (Day 4). Idempotent per `(skillId, retryQuestionId)`.
- * Never duplicates pending retry rows.
- */
+export function markChapterLessonStarted(
+  state: StorageSchemaV1,
+  chapterId: ChapterId,
+): StorageSchemaV1 {
+  const prev = state.chapterLessons?.[chapterId] ?? {
+    startedCount: 0,
+    completedCount: 0,
+    lastStepId: null,
+    lastCompletedAt: null,
+  };
+  return {
+    ...state,
+    chapterLessons: {
+      ...(state.chapterLessons ?? {}),
+      [chapterId]: {
+        ...prev,
+        startedCount: prev.startedCount + 1,
+      },
+    },
+  };
+}
+
+export function markChapterLessonCompleted(
+  state: StorageSchemaV1,
+  chapterId: ChapterId,
+  lastStepId: string,
+  nowMs = Date.now(),
+): StorageSchemaV1 {
+  const prev = state.chapterLessons?.[chapterId] ?? {
+    startedCount: 0,
+    completedCount: 0,
+    lastStepId: null,
+    lastCompletedAt: null,
+  };
+  return {
+    ...state,
+    chapterLessons: {
+      ...(state.chapterLessons ?? {}),
+      [chapterId]: {
+        ...prev,
+        completedCount: prev.completedCount + 1,
+        lastStepId,
+        lastCompletedAt: nowMs,
+      },
+    },
+  };
+}
+
+export function recordDrill(state: StorageSchemaV1, drill: DrillRecord): StorageSchemaV1 {
+  const prev = state.drills ?? [];
+  return {
+    ...state,
+    drills: [drill, ...prev].slice(0, 50),
+  };
+}
+
+export function toggleBookmark(state: StorageSchemaV1, itemId: string): StorageSchemaV1 {
+  const prev = new Set(state.bookmarks ?? []);
+  if (prev.has(itemId)) {
+    prev.delete(itemId);
+  } else {
+    prev.add(itemId);
+  }
+  return {
+    ...state,
+    bookmarks: Array.from(prev),
+  };
+}
+
 export function scheduleRetry(
   state: StorageSchemaV1,
   params: {
     skillId: string;
+    chapterId?: ChapterId;
     retryQuestionId: string;
     sourceQuestionId: string;
     sourceAttemptId: string;
@@ -240,6 +330,7 @@ export function scheduleRetry(
   if (existingPending) {
     const updated: ScheduledRetry = {
       ...existingPending,
+      chapterId: params.chapterId ?? existingPending.chapterId,
       lastTriggeredAt: now,
       reasonTag: params.reasonTag,
       sourceQuestionId: params.sourceQuestionId,
@@ -261,6 +352,7 @@ export function scheduleRetry(
     dedupeKey,
     id: `retry_${params.retryQuestionId}_${now}`,
     skillId: params.skillId,
+    chapterId: params.chapterId,
     retryQuestionId: params.retryQuestionId,
     sourceQuestionId: params.sourceQuestionId,
     reasonTag: params.reasonTag,
@@ -308,10 +400,6 @@ export function completeRetry(
   };
 }
 
-/**
- * Pure selector for due retries. Passing `previewDayFour = true` evaluates
- * against `nowMs + 3 days` WITHOUT mutating any stored `dueAt` timestamp.
- */
 export function getDueRetries(
   retries: ScheduledRetry[],
   nowMs = Date.now(),
@@ -325,6 +413,78 @@ export function getDueRetries(
 
 export function getPendingRetries(retries: ScheduledRetry[]): ScheduledRetry[] {
   return deduplicateRetries(retries).filter((r) => r.completedAt === null);
+}
+
+export function exportProgressJson(state: StorageSchemaV1): string {
+  return JSON.stringify(
+    {
+      ...state,
+      version: 1,
+      retries: deduplicateRetries(state.retries),
+      chapterLessons: state.chapterLessons ?? {},
+      drills: state.drills ?? [],
+      bookmarks: state.bookmarks ?? [],
+    },
+    null,
+    2,
+  );
+}
+
+export function importProgressJson(raw: string): { ok: true; state: StorageSchemaV1 } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw) as Partial<StorageSchemaV1>;
+    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.attempts) || !Array.isArray(parsed.retries)) {
+      return { ok: false, error: 'Invalid Wait, Why? backup file (expected version 1).' };
+    }
+    return { ok: true, state: hydrateState(raw) };
+  } catch {
+    return { ok: false, error: 'Could not parse JSON backup file.' };
+  }
+}
+
+function localDayKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+export function computeStreakDays(state: StorageSchemaV1, nowMs = Date.now()): number {
+  const days = new Set<string>();
+  for (const a of state.attempts) days.add(localDayKey(a.answeredAt));
+  for (const d of state.drills ?? []) days.add(localDayKey(d.completedAt));
+  if (state.lesson.lastCompletedAt) days.add(localDayKey(state.lesson.lastCompletedAt));
+  for (const cl of Object.values(state.chapterLessons ?? {})) {
+    if (cl?.lastCompletedAt) days.add(localDayKey(cl.lastCompletedAt));
+  }
+  if (days.size === 0) return 0;
+
+  let streak = 0;
+  let cursor = nowMs;
+  if (!days.has(localDayKey(cursor))) {
+    cursor = nowMs - 24 * 60 * 60 * 1000;
+    if (!days.has(localDayKey(cursor))) return 0;
+  }
+  while (days.has(localDayKey(cursor))) {
+    streak += 1;
+    cursor -= 24 * 60 * 60 * 1000;
+  }
+  return streak;
+}
+
+export interface MistakeStat {
+  tag: ErrorTag;
+  count: number;
+}
+
+export function computeMistakeStats(attempts: QuizAttempt[]): MistakeStat[] {
+  const counts = new Map<ErrorTag, number>();
+  for (const a of attempts) {
+    if (!a.isCorrect && a.confirmedTag) {
+      counts.set(a.confirmedTag, (counts.get(a.confirmedTag) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 export function formatDueWeekday(dueAt: number): string {

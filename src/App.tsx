@@ -1,20 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChapterDetailView, type ChapterTab } from './components/ChapterDetailView.tsx';
+import { ChaptersView } from './components/ChaptersView.tsx';
 import { DevToolsPanel } from './components/DevToolsPanel.tsx';
+import { DrillsView } from './components/DrillsView.tsx';
 import { HomeView } from './components/HomeView.tsx';
+import { LibraryView, type LibraryTab } from './components/LibraryView.tsx';
+import { NavBar } from './components/NavBar.tsx';
+import { ProgressView } from './components/ProgressView.tsx';
 import { QuizView } from './components/QuizView.tsx';
 import { TeachView, type TeachTelemetry } from './components/TeachView.tsx';
-import { PRACTICE_QUESTIONS, getQuestionById } from './data/chapter.ts';
+import { PRACTICE_QUESTIONS } from './data/chapter.ts';
+import { getChapterById, getQuestionAnywhere } from './data/chapters/index.ts';
 import { SpeechEngine, type SpeechSnapshot } from './lib/speech.ts';
 import {
   clearProgress,
   completeRetry,
+  getDueRetries,
   loadProgress,
+  markChapterLessonCompleted,
+  markChapterLessonStarted,
+  recordDrill,
   recordQuizAttempt,
   saveProgress,
   scheduleRetry,
+  toggleBookmark,
 } from './lib/storage.ts';
 import type {
   AppView,
+  ChapterId,
+  DrillRecord,
   ErrorTag,
   QuizAttempt,
   QuizQuestion,
@@ -29,6 +43,11 @@ export function App() {
   progressRef.current = progress;
   const [storageAvailable, setStorageAvailable] = useState(initialLoaded.storageAvailable);
   const [view, setView] = useState<AppView>('home');
+  const [selectedChapterId, setSelectedChapterId] = useState<ChapterId>('percentages');
+  const [selectedChapterTab, setSelectedChapterTab] = useState<ChapterTab>('board');
+  const [libraryInitialTab, setLibraryInitialTab] = useState<LibraryTab>('fractions');
+  const [customQuizQuestions, setCustomQuizQuestions] = useState<QuizQuestion[] | null>(null);
+  const [quizBackView, setQuizBackView] = useState<AppView>('home');
   const [activeRetryId, setActiveRetryId] = useState<string | null>(null);
 
   // Developer-only flags (purely in memory; NEVER persisted to alter real due dates).
@@ -41,7 +60,6 @@ export function App() {
     return new URLSearchParams(window.location.search).get('dev') === '1';
   }, []);
 
-  // Single shared SpeechEngine instance.
   const speechRef = useRef<SpeechEngine | null>(null);
   if (!speechRef.current) {
     speechRef.current = new SpeechEngine(false);
@@ -105,10 +123,11 @@ export function App() {
       let createdNew = false;
 
       let next = recordQuizAttempt(progressRef.current, params.attempt);
-      const q = getQuestionById(params.attempt.questionId);
+      const q = getQuestionAnywhere(params.attempt.questionId);
       if (params.scheduleRetryId && q && params.attempt.confirmedTag) {
         const scheduled = scheduleRetry(next, {
           skillId: q.skillId,
+          chapterId: q.chapterId ?? 'percentages',
           retryQuestionId: params.scheduleRetryId,
           sourceQuestionId: q.id,
           sourceAttemptId: params.attempt.id,
@@ -138,6 +157,7 @@ export function App() {
     }) => {
       const scheduled = scheduleRetry(progressRef.current, {
         skillId: params.question.skillId,
+        chapterId: params.question.chapterId ?? 'percentages',
         retryQuestionId: params.retryId,
         sourceQuestionId: params.question.id,
         sourceAttemptId: params.attemptId,
@@ -169,6 +189,12 @@ export function App() {
     setView('review');
   }, []);
 
+  const handleOpenChapter = useCallback((chapterId: ChapterId, tab: ChapterTab = 'board') => {
+    setSelectedChapterId(chapterId);
+    setSelectedChapterTab(tab);
+    setView('chapter');
+  }, []);
+
   const handleResetProgress = useCallback(() => {
     speech.cancel('reset');
     const empty = clearProgress();
@@ -179,6 +205,38 @@ export function App() {
     setView('home');
   }, [speech]);
 
+  const handleCompleteDrill = useCallback(
+    (record: DrillRecord) => {
+      persist((prev) => recordDrill(prev, record));
+    },
+    [persist],
+  );
+
+  const handleScheduleDrillMiss = useCallback(
+    (question: QuizQuestion) => {
+      if (!question.fallbackRetryId) return;
+      persist((prev) => {
+        const res = scheduleRetry(prev, {
+          skillId: question.skillId,
+          chapterId: question.chapterId ?? 'percentages',
+          retryQuestionId: question.fallbackRetryId!,
+          sourceQuestionId: question.id,
+          sourceAttemptId: `drill_${Date.now()}`,
+          reasonTag: 'unclassified',
+        });
+        return res.state;
+      });
+    },
+    [persist],
+  );
+
+  const handleImportProgress = useCallback((next: StorageSchemaV1) => {
+    progressRef.current = next;
+    const ok = saveProgress(next);
+    setStorageAvailable(ok);
+    setProgress(next);
+  }, []);
+
   const activeRetry = useMemo(
     () => progress.retries.find((r) => r.id === activeRetryId) ?? null,
     [progress.retries, activeRetryId],
@@ -186,12 +244,27 @@ export function App() {
 
   const activeReviewQuestions = useMemo(() => {
     if (!activeRetry) return [];
-    const q = getQuestionById(activeRetry.retryQuestionId);
+    const q = getQuestionAnywhere(activeRetry.retryQuestionId);
     return q ? [q] : [];
   }, [activeRetry]);
 
+  const dueCount = getDueRetries(progress.retries, Date.now(), previewDayFour).length;
+  const activeChapter = getChapterById(selectedChapterId);
+  const showTopNav = view !== 'teach' && view !== 'quiz' && view !== 'review';
+
   return (
     <div className="app-shell">
+      {showTopNav && (
+        <NavBar
+          activeView={view}
+          dueCount={dueCount}
+          onNavigate={(target) => {
+            if (target === 'library') setLibraryInitialTab('fractions');
+            setView(target);
+          }}
+        />
+      )}
+
       <main className="app-main">
         {view === 'home' && (
           <HomeView
@@ -199,8 +272,59 @@ export function App() {
             storageAvailable={storageAvailable}
             previewDayFour={previewDayFour}
             onStartTeach={() => setView('teach')}
-            onStartQuiz={() => setView('quiz')}
+            onStartQuiz={() => {
+              setCustomQuizQuestions(null);
+              setQuizBackView('home');
+              setView('quiz');
+            }}
             onOpenRetry={handleOpenRetry}
+            onOpenChapters={() => setView('chapters')}
+            onOpenChapter={handleOpenChapter}
+            onOpenLibrary={() => {
+              setLibraryInitialTab('fractions');
+              setView('library');
+            }}
+            onOpenDrills={() => setView('drills')}
+            onOpenProgress={() => setView('progress')}
+          />
+        )}
+
+        {view === 'chapters' && (
+          <ChaptersView
+            progress={progress}
+            onOpenChapter={handleOpenChapter}
+            onOpenLibrary={() => {
+              setLibraryInitialTab('formulas');
+              setView('library');
+            }}
+          />
+        )}
+
+        {view === 'chapter' && (
+          <ChapterDetailView
+            chapter={activeChapter}
+            initialTab={selectedChapterTab}
+            progress={progress}
+            speech={speech}
+            speechSnapshot={speechSnapshot}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            delayNextReplyMs={delayNextReplyMs}
+            onConsumeDelayAfterUse={() => setDelayNextReplyMs(0)}
+            onBack={() => setView('chapters')}
+            onStartFlagshipTeach={() => setView('teach')}
+            onChapterLessonStarted={() =>
+              persist((prev) => markChapterLessonStarted(prev, activeChapter.id))
+            }
+            onChapterLessonCompleted={(lastStepId) =>
+              persist((prev) => markChapterLessonCompleted(prev, activeChapter.id, lastStepId))
+            }
+            onLaunchQuestions={(questions) => {
+              setCustomQuizQuestions(questions);
+              setQuizBackView('chapter');
+              setView('quiz');
+            }}
+            onToggleBookmark={(id) => persist((prev) => toggleBookmark(prev, id))}
           />
         )}
 
@@ -214,7 +338,11 @@ export function App() {
             onConsumeDelayAfterUse={() => setDelayNextReplyMs(0)}
             onLessonStarted={handleLessonStarted}
             onLessonCompleted={handleLessonCompleted}
-            onGoToQuiz={() => setView('quiz')}
+            onGoToQuiz={() => {
+              setCustomQuizQuestions(null);
+              setQuizBackView('home');
+              setView('quiz');
+            }}
             onGoHome={() => setView('home')}
             onTelemetryChange={setTelemetry}
           />
@@ -223,10 +351,17 @@ export function App() {
         {view === 'quiz' && (
           <QuizView
             mode="practice"
-            questions={PRACTICE_QUESTIONS}
+            questions={customQuizQuestions ?? PRACTICE_QUESTIONS}
             isPreviewDayFour={false}
-            onGoHome={() => setView('home')}
-            onGoToTeach={() => setView('teach')}
+            onGoHome={() => setView(quizBackView)}
+            onGoToTeach={() => {
+              if (quizBackView === 'chapter' && activeChapter.id !== 'percentages') {
+                setSelectedChapterTab('board');
+                setView('chapter');
+              } else {
+                setView('teach');
+              }
+            }}
             onRecordPracticeAttempt={handleRecordPracticeAttempt}
             onCompleteRealRetry={handleCompleteRealRetry}
             onRequestOptionalRetry={handleRequestOptionalRetry}
@@ -244,6 +379,37 @@ export function App() {
             onRecordPracticeAttempt={handleRecordPracticeAttempt}
             onCompleteRealRetry={handleCompleteRealRetry}
             onRequestOptionalRetry={handleRequestOptionalRetry}
+          />
+        )}
+
+        {view === 'library' && (
+          <LibraryView
+            initialTab={libraryInitialTab}
+            progress={progress}
+            onToggleBookmark={(id) => persist((prev) => toggleBookmark(prev, id))}
+            onOpenChapter={handleOpenChapter}
+          />
+        )}
+
+        {view === 'drills' && (
+          <DrillsView
+            progress={progress}
+            onCompleteDrill={handleCompleteDrill}
+            onScheduleMissedRetry={handleScheduleDrillMiss}
+          />
+        )}
+
+        {view === 'progress' && (
+          <ProgressView
+            progress={progress}
+            previewDayFour={previewDayFour}
+            onOpenChapter={handleOpenChapter}
+            onOpenRetry={handleOpenRetry}
+            onOpenTrapLibrary={() => {
+              setLibraryInitialTab('traps');
+              setView('library');
+            }}
+            onImportProgress={handleImportProgress}
           />
         )}
       </main>

@@ -1,6 +1,8 @@
-import { ERROR_TAGS, getQuestionById } from '../data/chapter.ts';
+import { ERROR_TAGS } from '../data/chapter.ts';
+import { CHAPTERS, getQuestionAnywhere } from '../data/chapters/index.ts';
+import { FRACTION_TABLE, LIBRARY_FORMULAS, TRAP_GUIDE, WORKED_EXAMPLES } from '../data/library.ts';
 import { formatDueDate, getDueRetries, getPendingRetries } from '../lib/storage.ts';
-import type { ScheduledRetry, StorageSchemaV1 } from '../types/tutor.ts';
+import type { ChapterId, ScheduledRetry, StorageSchemaV1 } from '../types/tutor.ts';
 
 interface HomeViewProps {
   progress: StorageSchemaV1;
@@ -9,14 +11,13 @@ interface HomeViewProps {
   onStartTeach: () => void;
   onStartQuiz: () => void;
   onOpenRetry: (retry: ScheduledRetry) => void;
+  onOpenChapters: () => void;
+  onOpenChapter: (chapterId: ChapterId, tab?: 'board' | 'guide' | 'examples' | 'practice' | 'revision') => void;
+  onOpenLibrary: () => void;
+  onOpenDrills: () => void;
+  onOpenProgress: () => void;
 }
 
-/**
- * Wait, Why? Home screen:
- * - First visit: "Successive percentages · 15 min" with "Teach me" and "Quiz me".
- * - Returning with a due retry (or Day-4 preview): the first action becomes
- *   "Try your review question" so one tap gets you studying.
- */
 export function HomeView({
   progress,
   storageAvailable,
@@ -24,6 +25,11 @@ export function HomeView({
   onStartTeach,
   onStartQuiz,
   onOpenRetry,
+  onOpenChapters,
+  onOpenChapter,
+  onOpenLibrary,
+  onOpenDrills,
+  onOpenProgress,
 }: HomeViewProps) {
   const now = Date.now();
   const dueRetries = getDueRetries(progress.retries, now, previewDayFour);
@@ -33,18 +39,24 @@ export function HomeView({
   const practiceAttempts = progress.attempts.filter((a) => a.mode === 'practice');
   const practiceCorrect = practiceAttempts.filter((a) => a.isCorrect).length;
   const hasDue = dueRetries.length > 0;
+  const totalQuestions = CHAPTERS.reduce(
+    (sum, c) => sum + c.practiceQuestions.length + c.retryQuestions.length,
+    0,
+  );
 
   return (
     <div className="home-view">
-      <header className="home-head">
-        <span className="brand-mark">Wait, Why?</span>
+      <div className="home-meta-row">
         <span
           className={`storage-badge ${storageAvailable ? '' : 'is-warn'}`}
           data-testid="storage-label"
         >
           {storageAvailable ? 'Saved in this browser only' : 'In-memory only'}
         </span>
-      </header>
+        <span className="home-meta-row__stats">
+          {CHAPTERS.length} chapters · {totalQuestions} verified questions · Offline
+        </span>
+      </div>
 
       {previewDayFour && (
         <div className="preview-banner" role="status" data-testid="home-preview-banner">
@@ -53,7 +65,6 @@ export function HomeView({
         </div>
       )}
 
-      {/* When a retry is due, the FIRST action becomes "Try your review question" */}
       {hasDue ? (
         <section className="due-primary" aria-label="Due review" data-testid="due-review-banner">
           <span className="eyebrow">
@@ -80,11 +91,12 @@ export function HomeView({
         </section>
       ) : (
         <section className="hero">
-          <span className="eyebrow">Successive percentages · 15 min</span>
+          <span className="eyebrow">Successive percentages · 15 min · Flagship chapter</span>
           <h1 className="hero__title">Why +20% then −20% does not return to ₹100.</h1>
           <p className="hero__desc">
-            A calm warm-white board with captions, tap-to-ask doubts, and a fresh retry
-            three days later. Works silently with zero paid APIs.
+            Complete quantitative aptitude tutor for SSC, Banking, CSAT, and CAT — built on
+            calm warm-white boards, tap-to-ask doubts, Day-4 spaced retries, and a deep
+            offline teaching library. Zero paid APIs.
           </p>
           <div className="hero__actions">
             <button
@@ -103,40 +115,77 @@ export function HomeView({
             >
               Quiz me
             </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--lg"
+              onClick={onOpenChapters}
+            >
+              Browse all 8 chapters →
+            </button>
           </div>
         </section>
       )}
 
-      {/* Keep Teach me & Quiz me easily reachable below when a review is due */}
-      {hasDue && (
-        <section className="entry-grid" aria-label="Chapter activities">
-          <button
-            type="button"
-            className="entry-card"
-            onClick={onStartTeach}
-            data-testid="cta-teach"
-          >
-            <h2 className="entry-card__title">Teach me</h2>
-            <p className="entry-card__desc">
-              Replay ₹100 → ₹120 → ₹96 on the board with tap-to-ask doubts.
-            </p>
-            <span className="entry-card__action">Open board →</span>
-          </button>
+      {/* Quick hub cards for the full tutor */}
+      <section className="hub-grid" aria-label="Wait, Why? sections">
+        <button type="button" className="entry-card" onClick={onOpenChapters}>
+          <span className="eyebrow">8 interactive chapters</span>
+          <h2 className="entry-card__title">Full Quant Curriculum</h2>
+          <p className="entry-card__desc">
+            Percentages, Profit &amp; Loss, Ratio, SI/CI, Mixtures, Averages, TSD, and Time &amp; Work.
+          </p>
+          <span className="entry-card__action">Explore chapters →</span>
+        </button>
 
-          <button
-            type="button"
-            className="entry-card"
-            onClick={onStartQuiz}
-            data-testid="cta-quiz"
-          >
-            <h2 className="entry-card__title">Quiz me</h2>
-            <p className="entry-card__desc">
-              Two original practice questions with hidden answers.
-            </p>
-            <span className="entry-card__action">Start practice →</span>
+        <button type="button" className="entry-card" onClick={onOpenLibrary}>
+          <span className="eyebrow">Reference encyclopedia</span>
+          <h2 className="entry-card__title">Resource Library</h2>
+          <p className="entry-card__desc">
+            {FRACTION_TABLE.length} fractions, {LIBRARY_FORMULAS.length} formulas, {TRAP_GUIDE.length} traps, and {WORKED_EXAMPLES.length} worked examples.
+          </p>
+          <span className="entry-card__action">Open library →</span>
+        </button>
+
+        <button type="button" className="entry-card" onClick={onOpenDrills}>
+          <span className="eyebrow">Exam pacing</span>
+          <h2 className="entry-card__title">Timed Mock Drills</h2>
+          <p className="entry-card__desc">
+            Quick warm-ups, custom topic sprints, and SSC / Banking / CSAT / CAT mock sets.
+          </p>
+          <span className="entry-card__action">Start a drill →</span>
+        </button>
+
+        <button type="button" className="entry-card" onClick={onOpenProgress}>
+          <span className="eyebrow">Analytics &amp; backup</span>
+          <h2 className="entry-card__title">Progress &amp; Mistakes</h2>
+          <p className="entry-card__desc">
+            Chapter mastery bars, mistake-pattern log, drill history, and JSON export/import.
+          </p>
+          <span className="entry-card__action">View dashboard →</span>
+        </button>
+      </section>
+
+      {/* Compact chapter jump strip */}
+      <section className="panel" aria-label="Jump to any chapter">
+        <div className="panel__head">
+          <h2>Jump into any chapter board</h2>
+          <button type="button" className="btn-link" style={{ padding: 0, minHeight: 28 }} onClick={onOpenChapters}>
+            All details →
           </button>
-        </section>
-      )}
+        </div>
+        <div className="chapter-pills">
+          {CHAPTERS.map((ch) => (
+            <button
+              key={ch.id}
+              type="button"
+              className="btn btn--chip"
+              onClick={() => onOpenChapter(ch.id, 'board')}
+            >
+              {ch.order}. {ch.shortTitle}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Scheduled reviews & compact browser progress */}
       <section className="panel" aria-label="Saved progress and scheduled reviews">
@@ -150,14 +199,14 @@ export function HomeView({
 
         {pendingRetries.length === 0 && completedRetries.length === 0 ? (
           <p className="panel__empty">
-            Nothing scheduled yet. Confirm a mistake tag in <strong>Quiz me</strong> and
-            Wait, Why? will bring you a fresh question three days later.
+            Nothing scheduled yet. Confirm a mistake tag in <strong>Quiz me</strong> or any
+            chapter practice set and Wait, Why? will bring you a fresh question three days later.
           </p>
         ) : (
           <ul className="retry-list" data-testid="retry-queue">
             {pendingRetries.map((retry) => {
               const isDueNow = dueRetries.some((d) => d.id === retry.id);
-              const qMeta = getQuestionById(retry.retryQuestionId);
+              const qMeta = getQuestionAnywhere(retry.retryQuestionId);
               return (
                 <li
                   key={retry.id}
@@ -191,7 +240,7 @@ export function HomeView({
             })}
 
             {completedRetries.map((retry) => {
-              const qMeta = getQuestionById(retry.retryQuestionId);
+              const qMeta = getQuestionAnywhere(retry.retryQuestionId);
               return (
                 <li key={retry.id} className="retry-item is-done">
                   <div className="retry-item__info">
