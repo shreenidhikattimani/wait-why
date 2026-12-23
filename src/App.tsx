@@ -13,8 +13,10 @@ import { PRACTICE_QUESTIONS } from './data/chapter.ts';
 import { getChapterById, getQuestionAnywhere } from './data/chapters/index.ts';
 import { SpeechEngine, type SpeechSnapshot } from './lib/speech.ts';
 import {
+  addSavedStudyNote,
   clearProgress,
   completeRetry,
+  deleteSavedStudyNote,
   getDueRetries,
   loadProgress,
   markChapterLessonCompleted,
@@ -24,6 +26,7 @@ import {
   saveProgress,
   scheduleRetry,
   setCreatureColorPref,
+  setFlashcardRating,
   toggleBookmark,
 } from './lib/storage.ts';
 import type {
@@ -32,8 +35,10 @@ import type {
   CreatureColor,
   DrillRecord,
   ErrorTag,
+  FlashcardRating,
   QuizAttempt,
   QuizQuestion,
+  SavedStudyNote,
   ScheduledRetry,
   StorageSchemaV1,
 } from './types/tutor.ts';
@@ -246,6 +251,27 @@ export function App() {
     [persist],
   );
 
+  const handleRateFlashcard = useCallback(
+    (cardId: string, rating: FlashcardRating) => {
+      persist((prev) => setFlashcardRating(prev, cardId, rating));
+    },
+    [persist],
+  );
+
+  const handleSaveNote = useCallback(
+    (note: SavedStudyNote) => {
+      persist((prev) => addSavedStudyNote(prev, note));
+    },
+    [persist],
+  );
+
+  const handleDeleteNote = useCallback(
+    (noteId: string) => {
+      persist((prev) => deleteSavedStudyNote(prev, noteId));
+    },
+    [persist],
+  );
+
   const creatureColor: CreatureColor = progress.creatureColor ?? 'blue';
 
   const activeRetry = useMemo(
@@ -297,6 +323,8 @@ export function App() {
             }}
             onOpenDrills={() => setView('drills')}
             onOpenProgress={() => setView('progress')}
+            onSaveNote={handleSaveNote}
+            onDeleteNote={handleDeleteNote}
           />
         )}
 
@@ -402,6 +430,7 @@ export function App() {
             initialTab={libraryInitialTab}
             progress={progress}
             onToggleBookmark={(id) => persist((prev) => toggleBookmark(prev, id))}
+            onRateFlashcard={handleRateFlashcard}
             onOpenChapter={handleOpenChapter}
           />
         )}

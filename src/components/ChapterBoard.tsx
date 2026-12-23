@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import type { ChapterDefinition, CreatureColor, CreatureState, StepId } from '../types/tutor.ts';
 import type { GenericBoardState } from '../lib/chapterBoardState.ts';
+import { BoardDiagram } from './BoardDiagram.tsx';
 import { Creature } from './Creature.tsx';
+import { Scratchpad } from './Scratchpad.tsx';
 
 interface ChapterBoardProps {
   chapter: ChapterDefinition;
@@ -23,6 +26,7 @@ export function ChapterBoard({
   creatureColor,
   onChangeCreatureColor,
 }: ChapterBoardProps) {
+  const [showScratchpad, setShowScratchpad] = useState(false);
   const steps = chapter.lessonSteps;
   const currentStep = steps.find((s) => s.id === board.currentStepId) ?? steps[0];
   const isInterrupted = board.phase === 'interrupted';
@@ -59,9 +63,19 @@ export function ChapterBoard({
     <section className="board" aria-label={`${chapter.shortTitle} teaching whiteboard`}>
       <div className="board__header">
         <span className="board__summary-eq">{chapter.summaryEq}</span>
-        <span className="board__status" data-testid="chapter-board-status">
-          {statusLine}
-        </span>
+        <div className="board__header-right">
+          <button
+            type="button"
+            className={`pill-toggle pill-toggle--sm ${showScratchpad ? 'is-on' : ''}`}
+            aria-pressed={showScratchpad}
+            onClick={() => setShowScratchpad((v) => !v)}
+          >
+            {showScratchpad ? 'Hide pad' : 'Draw'}
+          </button>
+          <span className="board__status" data-testid="chapter-board-status">
+            {statusLine}
+          </span>
+        </div>
       </div>
 
       <div className="board-lines" role="group" aria-label="Calculation steps — tap any step to ask about it">
@@ -154,6 +168,10 @@ export function ChapterBoard({
           );
         })}
       </div>
+
+      <BoardDiagram chapterId={chapter.id} activeOrder={currentStep.order} />
+
+      {showScratchpad && <Scratchpad title={`${chapter.shortTitle} scratchpad`} />}
 
       <div className="board__footer">
         <div className="board__progress-wrap">

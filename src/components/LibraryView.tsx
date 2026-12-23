@@ -7,10 +7,12 @@ import {
   TRAP_GUIDE,
   WORKED_EXAMPLES,
 } from '../data/library.ts';
-import type { ChapterId, StorageSchemaV1 } from '../types/tutor.ts';
+import type { ChapterId, FlashcardRating, StorageSchemaV1 } from '../types/tutor.ts';
+import { FlashcardsPanel } from './FlashcardsPanel.tsx';
 
 export type LibraryTab =
   | 'fractions'
+  | 'flashcards'
   | 'formulas'
   | 'traps'
   | 'examples'
@@ -22,6 +24,7 @@ interface LibraryViewProps {
   initialChapterFilter?: ChapterId | 'all';
   progress: StorageSchemaV1;
   onToggleBookmark: (id: string) => void;
+  onRateFlashcard: (cardId: string, rating: FlashcardRating) => void;
   onOpenChapter: (chapterId: ChapterId, tab?: 'board' | 'guide' | 'examples' | 'practice' | 'revision') => void;
 }
 
@@ -30,6 +33,7 @@ export function LibraryView({
   initialChapterFilter = 'all',
   progress,
   onToggleBookmark,
+  onRateFlashcard,
   onOpenChapter,
 }: LibraryViewProps) {
   const [tab, setTab] = useState<LibraryTab>(initialTab);
@@ -158,6 +162,7 @@ export function LibraryView({
         {(
           [
             ['fractions', `Fractions ↔ % (${FRACTION_TABLE.length})`],
+            ['flashcards', 'Flashcards (90)'],
             ['formulas', `Formulas (${LIBRARY_FORMULAS.length})`],
             ['traps', `Trap Guide (${TRAP_GUIDE.length})`],
             ['examples', `Worked Examples (${WORKED_EXAMPLES.length})`],
@@ -180,7 +185,7 @@ export function LibraryView({
       </div>
 
       {/* Filter & search toolbar */}
-      {tab !== 'sheets' && (
+      {tab !== 'sheets' && tab !== 'flashcards' && (
         <div className="library-toolbar">
           <input
             type="search"
@@ -219,6 +224,13 @@ export function LibraryView({
             </>
           )}
         </div>
+      )}
+
+      {tab === 'flashcards' && (
+        <FlashcardsPanel
+          ratings={progress.flashcardRatings ?? {}}
+          onRateCard={onRateFlashcard}
+        />
       )}
 
       {tab === 'fractions' && (

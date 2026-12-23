@@ -339,6 +339,16 @@ export interface DrillRecord {
   perChapter: Record<string, { correct: number; total: number }>;
 }
 
+export type FlashcardRating = 'learning' | 'known';
+
+export interface SavedStudyNote {
+  id: string;
+  text: string;
+  detectedChapterId: ChapterId;
+  detectedNumbers: string[];
+  createdAt: number;
+}
+
 export interface StorageSchemaV1 {
   version: 1;
   lesson: LessonProgress;
@@ -349,6 +359,8 @@ export interface StorageSchemaV1 {
   drills?: DrillRecord[];
   bookmarks?: string[];
   creatureColor?: CreatureColor;
+  flashcardRatings?: Record<string, FlashcardRating>;
+  savedNotes?: SavedStudyNote[];
 }
 
 export type AppView =

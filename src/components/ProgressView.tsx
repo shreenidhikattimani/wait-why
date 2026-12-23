@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ERROR_TAGS } from '../data/chapter.ts';
 import { CHAPTERS, getQuestionAnywhere } from '../data/chapters/index.ts';
+import { TRAP_GUIDE } from '../data/library.ts';
 import {
   computeMistakeStats,
   computeStreakDays,
@@ -252,6 +253,66 @@ export function ProgressView({
           )}
         </section>
       </div>
+
+      <section className="panel" style={{ marginTop: 20 }} aria-label="Personal Mistake Notebook">
+        <div className="panel__head">
+          <h2>Mistake Notebook</h2>
+          <span className="panel__meta">
+            {progress.attempts.filter((a) => !a.isCorrect).length} logged misses
+          </span>
+        </div>
+        {progress.attempts.filter((a) => !a.isCorrect).length === 0 ? (
+          <p className="panel__empty">
+            Clean sheet so far! Any missed question will appear here with your note, the trap counter-example, and a direct link back to its board.
+          </p>
+        ) : (
+          <div className="stack-gap">
+            {progress.attempts
+              .filter((a) => !a.isCorrect)
+              .slice()
+              .reverse()
+              .slice(0, 12)
+              .map((a) => {
+                const q = getQuestionAnywhere(a.questionId);
+                const meta = a.confirmedTag ? ERROR_TAGS[a.confirmedTag] : null;
+                const trap = meta?.trapRefId ? TRAP_GUIDE.find((t) => t.id === meta.trapRefId) : null;
+                const chId: ChapterId = a.chapterId ?? q?.chapterId ?? 'percentages';
+                return (
+                  <article key={`nb_${a.id}`} className="review-item is-miss">
+                    <div className="review-item__head">
+                      <strong>{q?.contextLabel ?? a.questionId}</strong>
+                      {meta && <span className="status-badge">{meta.shortLabel}</span>}
+                    </div>
+                    {a.reasoningNote && (
+                      <p className="muted-note">Your note: “{a.reasoningNote}”</p>
+                    )}
+                    {trap && (
+                      <p style={{ margin: 0, fontSize: '0.88rem' }}>
+                        <strong>Fix:</strong> {trap.instantFix}
+                      </p>
+                    )}
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => onOpenChapter(chId, 'board')}
+                      >
+                        Revisit board
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => onOpenChapter(chId, 'practice')}
+                      >
+                        Practice chapter
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+          </div>
+        )}
+      </section>
 
       <section className="panel" style={{ marginTop: 20 }}>
         <div className="panel__head">

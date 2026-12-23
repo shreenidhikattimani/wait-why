@@ -5,7 +5,7 @@ An offline-first, board-first React + TypeScript quantitative aptitude tutor for
 ## What’s inside
 
 ### 1. 8 Interactive Board-First Chapters
-Every chapter pairs a calm tap-to-ask whiteboard (crisp HTML math + hand-drawn teal SVG circles/arrows/underlines + glancing creature + manual/auto-advance + monotonic stale-reply/audio guard) with a **Concept Guide**, **Worked Exam Examples**, **Verified Practice Bank**, and **Printable Revision Sheet**:
+Every chapter pairs a calm tap-to-ask whiteboard (crisp HTML math + hand-drawn blue/yellow SVG circles, arrows & underlines + live animated **SVG visual-proof diagram** + toggleable **freehand drawing Scratchpad** + corner SVG creature with 3 color choices + optional browser **Mic voice input** + manual/auto-advance + monotonic stale-reply/audio guard) with a **Concept Guide**, **Worked Exam Examples**, **Verified Practice Bank**, and **Printable Revision Sheet**:
 
 1. **Percentages & Successive Changes** — flagship `₹100 → ₹120 → ₹96` board (`8` practice + `3` Day-4 retries)
 2. **Profit, Loss & Discounts** — `CP ₹1,000 → MP ₹1,400 → SP ₹1,050 → +5%` (`6` + `3` retries)
@@ -24,6 +24,8 @@ Every chapter pairs a calm tap-to-ask whiteboard (crisp HTML math + hand-drawn t
 - **20 Examiner Trap Field Guide cards** (wrong belief, why it fools you, counter-example, and instant fix — linked straight to mistake tags)
 - **24 Worked Exam-Style Examples** (Foundation → Exam → Challenge across SSC CGL, IBPS, UPSC CSAT, and CAT with hide/reveal solution)
 - **8 Mental Math & Estimation Toolkits**
+- **90-Card Spaced Flashcards Deck** (Fractions, Formulas, Traps, Mental Math) with persisted **Got it / Review again** ratings
+- **Offline "Paste a problem" topic matcher & saved study notes** on Home (detects chapter, extracts numbers, surfaces matching formulas & traps, saves locally)
 - **8 Printable Revision Sheets** (`@media print` friendly)
 
 ### 3. Timed Mock Drills (`Drills`)

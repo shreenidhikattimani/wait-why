@@ -18,6 +18,7 @@ import {
   type GenericBoardState,
 } from '../lib/chapterBoardState.ts';
 import type { SpeechEngine, SpeechSnapshot } from '../lib/speech.ts';
+import { isVoiceInputSupported, startVoiceInput, type VoiceSession } from '../lib/voiceInput.ts';
 import type { ChapterDefinition, CreatureColor, CreatureState, LessonReply, StepId } from '../types/tutor.ts';
 import { ChapterBoard } from './ChapterBoard.tsx';
 
@@ -58,6 +59,9 @@ export function ChapterTeachView({
   autoAdvanceRef.current = autoAdvance;
 
   const [typedQuestion, setTypedQuestion] = useState('');
+  const [voiceListening, setVoiceListening] = useState(false);
+  const voiceRef = useRef<VoiceSession | null>(null);
+  const voiceSupported = isVoiceInputSupported();
   const [delaySecondsLeft, setDelaySecondsLeft] = useState<number | null>(null);
   const lastSpeakIdRef = useRef<number>(0);
   const lastCompletedEpochRef = useRef<number>(-1);
@@ -101,6 +105,7 @@ export function ChapterTeachView({
 
   useEffect(() => {
     return () => {
+      voiceRef.current?.stop();
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
       speech.cancel('left chapter board');
     };
@@ -257,6 +262,34 @@ export function ChapterTeachView({
     const trimmed = typedQuestion.trim();
     setTypedQuestion('');
     handleFollowUp(matchStepTypedReply(asking, trimmed), trimmed);
+  };
+
+  const handleToggleVoice = () => {
+    if (voiceListening) {
+      voiceRef.current?.stop();
+      setVoiceListening(false);
+      return;
+    }
+    const askingId = boardRef.current.askingStepId;
+    if (!askingId) return;
+    const asking = steps.find((s) => s.id === askingId);
+    if (!asking) return;
+    speech.cancel('voice question');
+    setVoiceListening(true);
+    voiceRef.current = startVoiceInput({
+      onTranscript: (text) => {
+        handleFollowUp(matchStepTypedReply(asking, text), text);
+        setTypedQuestion('');
+      },
+      onEnd: () => {
+        setVoiceListening(false);
+        voiceRef.current = null;
+      },
+      onError: () => {
+        setVoiceListening(false);
+        voiceRef.current = null;
+      },
+    });
   };
 
   const currentStep = steps.find((s) => s.id === board.currentStepId) ?? steps[0];
@@ -494,6 +527,17 @@ export function ChapterTeachView({
                   onChange={(e) => setTypedQuestion(e.target.value)}
                   placeholder={`Ask about ${askingStep.label}…`}
                 />
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    className={`btn btn--secondary btn--sm ${voiceListening ? 'is-listening' : ''}`}
+                    onClick={handleToggleVoice}
+                    aria-pressed={voiceListening}
+                    aria-label={voiceListening ? 'Stop voice input' : 'Ask by voice'}
+                  >
+                    {voiceListening ? '■ Stop' : 'Mic'}
+                  </button>
+                )}
                 <button type="submit" className="btn btn--secondary btn--sm" disabled={!typedQuestion.trim()}>
                   Ask
                 </button>

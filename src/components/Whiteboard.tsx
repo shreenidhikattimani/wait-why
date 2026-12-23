@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { LESSON_STEP_BY_ID, LESSON_STEPS } from '../data/chapter.ts';
 import type { BoardState } from '../lib/boardState.ts';
 import type { CreatureColor, CreatureState, StepId } from '../types/tutor.ts';
+import { BoardDiagram } from './BoardDiagram.tsx';
 import { Creature } from './Creature.tsx';
+import { Scratchpad } from './Scratchpad.tsx';
 
 interface WhiteboardProps {
   board: BoardState;
@@ -33,6 +36,7 @@ export function Whiteboard({
   creatureColor,
   onChangeCreatureColor,
 }: WhiteboardProps) {
+  const [showScratchpad, setShowScratchpad] = useState(false);
   const currentStep = LESSON_STEP_BY_ID[board.currentStepId];
   const isInterrupted = board.phase === 'interrupted';
 
@@ -88,9 +92,20 @@ export function Whiteboard({
         <span className="board__summary-eq" aria-label="Overview: ₹100 to ₹120 to ₹96">
           ₹100 <span aria-hidden="true">→</span> ₹120 <span aria-hidden="true">→</span> ₹96
         </span>
-        <span className="board__status" data-testid="board-status">
-          {statusLine}
-        </span>
+        <div className="board__header-right">
+          <button
+            type="button"
+            className={`pill-toggle pill-toggle--sm ${showScratchpad ? 'is-on' : ''}`}
+            aria-pressed={showScratchpad}
+            onClick={() => setShowScratchpad((v) => !v)}
+            data-testid="toggle-scratchpad"
+          >
+            {showScratchpad ? 'Hide pad' : 'Draw'}
+          </button>
+          <span className="board__status" data-testid="board-status">
+            {statusLine}
+          </span>
+        </div>
       </div>
 
       {/* Each calculation on its own line — earlier steps stay visible */}
@@ -224,6 +239,11 @@ export function Whiteboard({
           );
         })}
       </div>
+
+      {/* Live proportional SVG visual-proof diagram synced to active step */}
+      <BoardDiagram chapterId="percentages" activeOrder={currentStep.order} />
+
+      {showScratchpad && <Scratchpad title="Percentages scratchpad" />}
 
       {/* Board corner footer: progress line + original SVG creature with 3 color choices */}
       <div className="board__footer">

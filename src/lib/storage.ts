@@ -5,8 +5,10 @@ import type {
   CreatureColor,
   DrillRecord,
   ErrorTag,
+  FlashcardRating,
   LessonProgress,
   QuizAttempt,
+  SavedStudyNote,
   ScheduledRetry,
   StepId,
   StorageSchemaV1,
@@ -35,6 +37,8 @@ export function createEmptyState(): StorageSchemaV1 {
     drills: [],
     bookmarks: [],
     creatureColor: 'blue',
+    flashcardRatings: {},
+    savedNotes: [],
   };
 }
 
@@ -170,6 +174,20 @@ export function hydrateState(rawJson: string | null): StorageSchemaV1 {
         ? parsed.creatureColor
         : 'blue';
 
+    const flashcardRatings: Record<string, FlashcardRating> = {};
+    if (parsed.flashcardRatings && typeof parsed.flashcardRatings === 'object') {
+      for (const [k, v] of Object.entries(parsed.flashcardRatings)) {
+        if (v === 'learning' || v === 'known') flashcardRatings[k] = v;
+      }
+    }
+
+    const savedNotes = Array.isArray(parsed.savedNotes)
+      ? parsed.savedNotes.filter(
+          (n): n is SavedStudyNote =>
+            Boolean(n) && typeof n.id === 'string' && typeof n.text === 'string',
+        )
+      : [];
+
     return {
       version: 1,
       lesson,
@@ -179,6 +197,8 @@ export function hydrateState(rawJson: string | null): StorageSchemaV1 {
       drills,
       bookmarks,
       creatureColor,
+      flashcardRatings,
+      savedNotes,
     };
   } catch {
     return createEmptyState();
@@ -326,6 +346,40 @@ export function setCreatureColorPref(
   return {
     ...state,
     creatureColor,
+  };
+}
+
+export function setFlashcardRating(
+  state: StorageSchemaV1,
+  cardId: string,
+  rating: FlashcardRating,
+): StorageSchemaV1 {
+  return {
+    ...state,
+    flashcardRatings: {
+      ...(state.flashcardRatings ?? {}),
+      [cardId]: rating,
+    },
+  };
+}
+
+export function addSavedStudyNote(
+  state: StorageSchemaV1,
+  note: SavedStudyNote,
+): StorageSchemaV1 {
+  return {
+    ...state,
+    savedNotes: [note, ...(state.savedNotes ?? [])].slice(0, 40),
+  };
+}
+
+export function deleteSavedStudyNote(
+  state: StorageSchemaV1,
+  noteId: string,
+): StorageSchemaV1 {
+  return {
+    ...state,
+    savedNotes: (state.savedNotes ?? []).filter((n) => n.id !== noteId),
   };
 }
 

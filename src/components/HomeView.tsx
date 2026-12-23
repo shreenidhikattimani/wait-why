@@ -2,7 +2,8 @@ import { ERROR_TAGS } from '../data/chapter.ts';
 import { CHAPTERS, getQuestionAnywhere } from '../data/chapters/index.ts';
 import { FRACTION_TABLE, LIBRARY_FORMULAS, TRAP_GUIDE, WORKED_EXAMPLES } from '../data/library.ts';
 import { formatDueDate, getDueRetries, getPendingRetries } from '../lib/storage.ts';
-import type { ChapterId, ScheduledRetry, StorageSchemaV1 } from '../types/tutor.ts';
+import type { ChapterId, SavedStudyNote, ScheduledRetry, StorageSchemaV1 } from '../types/tutor.ts';
+import { PasteProblemCard } from './PasteProblemCard.tsx';
 
 interface HomeViewProps {
   progress: StorageSchemaV1;
@@ -16,6 +17,8 @@ interface HomeViewProps {
   onOpenLibrary: () => void;
   onOpenDrills: () => void;
   onOpenProgress: () => void;
+  onSaveNote: (note: SavedStudyNote) => void;
+  onDeleteNote: (noteId: string) => void;
 }
 
 export function HomeView({
@@ -30,6 +33,8 @@ export function HomeView({
   onOpenLibrary,
   onOpenDrills,
   onOpenProgress,
+  onSaveNote,
+  onDeleteNote,
 }: HomeViewProps) {
   const now = Date.now();
   const dueRetries = getDueRetries(progress.retries, now, previewDayFour);
@@ -186,6 +191,14 @@ export function HomeView({
           ))}
         </div>
       </section>
+
+      {/* Paste a problem / study note (offline topic matcher) */}
+      <PasteProblemCard
+        savedNotes={progress.savedNotes ?? []}
+        onSaveNote={onSaveNote}
+        onDeleteNote={onDeleteNote}
+        onOpenChapter={onOpenChapter}
+      />
 
       {/* Scheduled reviews & compact browser progress */}
       <section className="panel" aria-label="Saved progress and scheduled reviews">

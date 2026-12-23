@@ -3243,3 +3243,235 @@ body {
     transition: none !important;
   }
 }
+
+
+/* ================================================================
+ * Interactive Board Diagrams, Freehand Scratchpad,
+ * Offline Problem Matcher, Flashcards & Voice Input
+ * ================================================================ */
+
+.board__header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-toggle--sm {
+  min-height: 32px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+/* Visual-proof SVG diagram inside the white board */
+.board-diagram {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+}
+
+.board-diagram__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 140px;
+}
+
+.diag-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink-muted);
+}
+
+.diag-val {
+  font-family: var(--font-board);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.diag-blue {
+  font-family: var(--font-board);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--blue);
+}
+
+.diag-tiny {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.diag-on {
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.diag-dim {
+  opacity: 0.34;
+  transition: opacity 0.25s ease;
+}
+
+/* Freehand HTML5 Canvas scratchpad */
+.scratchpad {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--ink);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scratchpad__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scratchpad__tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scratchpad__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.pen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pen-btn.is-active {
+  border-color: var(--ink);
+  background: var(--yellow-soft);
+  color: var(--ink);
+}
+
+.pen-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+}
+
+.scratchpad__canvas {
+  width: 100%;
+  height: 190px;
+  display: block;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Voice Mic button state */
+.btn.is-listening {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+  animation: creature-pulse 0.8s ease-in-out infinite alternate;
+}
+
+/* Paste a problem / offline topic matcher */
+.paste-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paste-textarea {
+  width: 100%;
+  min-height: 82px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.analysis-card {
+  margin-top: 4px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--blue-border);
+  background: var(--blue-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.analysis-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.analysis-card__head h3 {
+  margin: 2px 0 0;
+}
+
+.saved-notes {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-notes h3 {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+/* Multi-chapter flashcards text sizing */
+.flashcard__front--text {
+  font-size: clamp(1.3rem, 4vw, 1.9rem);
+  font-family: var(--font-board);
+  line-height: 1.25;
+  max-width: 28ch;
+}
+
+@media (max-width: 760px) {
+  .scratchpad__canvas {
+    height: 160px;
+  }
+
+  .board-diagram {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diag-on,
+  .diag-dim,
+  .btn.is-listening {
+    animation: none !important;
+    transition: none !important;
+  }
+}

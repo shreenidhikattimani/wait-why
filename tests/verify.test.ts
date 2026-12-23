@@ -51,11 +51,14 @@ import {
   tickGenericProgress,
 } from '../src/lib/chapterBoardState.ts';
 import { auditQuestion, evaluateOperation, fractionToExactNumber } from '../src/lib/mathCheck.ts';
+import { analyzeProblemText } from '../src/lib/problemMatcher.ts';
 import {
+  addSavedStudyNote,
   computeMistakeStats,
   computeStreakDays,
   createEmptyState,
   deduplicateRetries,
+  deleteSavedStudyNote,
   exportProgressJson,
   formatDueWeekday,
   getDueRetries,
@@ -69,6 +72,7 @@ import {
   saveProgress,
   scheduleRetry,
   setCreatureColorPref,
+  setFlashcardRating,
   toggleBookmark,
   type StorageLike,
 } from '../src/lib/storage.ts';
@@ -468,4 +472,39 @@ test('Manual step-by-step pacing enters waiting state and keeps ₹96 underline 
   assert.equal(s.currentStepId, 's96');
   assert.match(LESSON_STEP_BY_ID.s96.caption, /the discount uses the new price/i);
   assert.ok(LESSON_STEP_BY_ID.s96.markTriggerAt > 0 && LESSON_STEP_BY_ID.s96.markTriggerAt < 0.5);
+});
+
+test('Offline problem matcher, spaced flashcards ratings, and saved study notes', () => {
+  const pl = analyzeProblemText('A shopkeeper marks up a shirt by 40% above cost price and gives 20% discount.');
+  assert.equal(pl.chapterId, 'profit-loss');
+  assert.ok(pl.extractedNumbers.includes('40%'));
+  assert.ok(pl.extractedNumbers.includes('20%'));
+
+  const tsd = analyzeProblemText('A train running at 72 km/h crosses a 250 m platform.');
+  assert.equal(tsd.chapterId, 'tsd');
+
+  const tw = analyzeProblemText('An inlet pipe fills a tank in 6 hours and a leak empties it in 12 hours.');
+  assert.equal(tw.chapterId, 'time-work');
+
+  const mix = analyzeProblemText('A 40L milk and water mixture has 10L water added.');
+  assert.equal(mix.chapterId, 'mixtures');
+
+  let state = createEmptyState();
+  state = setFlashcardRating(state, 'fc_f_1_8', 'learning');
+  state = setFlashcardRating(state, 'fc_fm_pct_1', 'known');
+  state = addSavedStudyNote(state, {
+    id: 'n1',
+    text: 'Check CP/MP ratio',
+    detectedChapterId: 'profit-loss',
+    detectedNumbers: ['40%'],
+    createdAt: 1000,
+  });
+
+  const hydrated = hydrateState(JSON.stringify(state));
+  assert.equal(hydrated.flashcardRatings?.fc_f_1_8, 'learning');
+  assert.equal(hydrated.flashcardRatings?.fc_fm_pct_1, 'known');
+  assert.equal(hydrated.savedNotes?.length, 1);
+
+  const deleted = deleteSavedStudyNote(hydrated, 'n1');
+  assert.equal(deleted.savedNotes?.length, 0);
 });

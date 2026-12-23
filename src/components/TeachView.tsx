@@ -18,6 +18,7 @@ import {
   type BoardState,
 } from '../lib/boardState.ts';
 import type { SpeechEngine, SpeechSnapshot } from '../lib/speech.ts';
+import { isVoiceInputSupported, startVoiceInput, type VoiceSession } from '../lib/voiceInput.ts';
 import type { CreatureColor, CreatureState, LessonReply, StepId } from '../types/tutor.ts';
 import { Whiteboard } from './Whiteboard.tsx';
 
@@ -79,6 +80,9 @@ export function TeachView({
   autoAdvanceRef.current = autoAdvance;
 
   const [typedQuestion, setTypedQuestion] = useState('');
+  const [voiceListening, setVoiceListening] = useState(false);
+  const voiceRef = useRef<VoiceSession | null>(null);
+  const voiceSupported = isVoiceInputSupported();
   const [delaySecondsLeft, setDelaySecondsLeft] = useState<number | null>(null);
   const lastProcessedSpeakIdRef = useRef<number>(0);
   const lastCompletedEpochRef = useRef<number>(-1);
@@ -127,6 +131,7 @@ export function TeachView({
 
   useEffect(() => {
     return () => {
+      voiceRef.current?.stop();
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
       speech.cancel('left lesson board');
     };
@@ -380,8 +385,39 @@ export function TeachView({
   };
 
   const handleContinue = () => {
+    voiceRef.current?.stop();
+    setVoiceListening(false);
     speech.cancel('continue');
     commitBoard(continueFromInterrupt(boardRef.current));
+  };
+
+  const handleToggleVoice = () => {
+    if (voiceListening) {
+      voiceRef.current?.stop();
+      setVoiceListening(false);
+      return;
+    }
+    if (!boardRef.current.askingStepId) return;
+    speech.cancel('voice question');
+    setVoiceListening(true);
+    voiceRef.current = startVoiceInput({
+      onTranscript: (text) => {
+        setTypedQuestion(text);
+        if (boardRef.current.askingStepId) {
+          const matched = matchTypedReply(boardRef.current.askingStepId, text);
+          handleFollowUp(matched, text);
+          setTypedQuestion('');
+        }
+      },
+      onEnd: () => {
+        setVoiceListening(false);
+        voiceRef.current = null;
+      },
+      onError: () => {
+        setVoiceListening(false);
+        voiceRef.current = null;
+      },
+    });
   };
 
   const handleJumpToStep = (stepId: StepId) => {
@@ -632,6 +668,18 @@ export function TeachView({
                   onChange={(e) => setTypedQuestion(e.target.value)}
                   placeholder={`Ask about ${askingStep.label}…`}
                 />
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    className={`btn btn--secondary btn--sm ${voiceListening ? 'is-listening' : ''}`}
+                    onClick={handleToggleVoice}
+                    aria-pressed={voiceListening}
+                    aria-label={voiceListening ? 'Stop voice input' : 'Ask by voice'}
+                    title={voiceListening ? 'Listening… tap to stop' : 'Speak your question'}
+                  >
+                    {voiceListening ? '■ Stop' : 'Mic'}
+                  </button>
+                )}
                 <button
                   type="submit"
                   className="btn btn--secondary btn--sm"
