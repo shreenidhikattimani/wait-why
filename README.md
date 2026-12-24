@@ -2,6 +2,22 @@
 
 An offline-first, board-first React + TypeScript quantitative aptitude tutor for **Indian competitive exams** (SSC CGL, IBPS / Banking, UPSC CSAT, and CAT Quant), built for **Windows Chrome** and **iPhone Safari** with a crisp white board (`#FFFFFF`), ink (`#1D2433`), blue (`#2447D8`), yellow highlight (`#FFE45C`), green bookmark (`#0E8A6A`), **Kalam** handwriting for board math, **Atkinson Hyperlegible** for the interface, an original SVG corner creature with 3 color choices, mobile-first bottom action buttons, safe-area padding, reduced-motion support, and zero paid API calls.
 
+## Ask Groq on a board
+
+Use Node 24 or newer. From the repository root, run `npm ci` and `npm run build`. Put your Groq key in the ignored local file `.env.local` on the server:
+
+```dotenv
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+Run `npm run tutor` and open `http://localhost:8787`. Select any chapter, open its teaching board, tap a revealed line and turn on **Ask Groq about this step**. Type a question, use the existing mic where available, or select **One hint** or **Use an analogy**. The tutor receives the question, the recent thread for that step and chapter resources. **Continue lesson** cancels the live turn. The offline reply buttons, verified quiz keys and local progress still work without Groq. Static-only hosting serves the saved explanations; live questions require the Node endpoint.
+
+Each board also has **Try a fresh question**, with 12 numeric variants per chapter (96 total). These optional drills work offline. The existing 74-question bank still powers graded practice and scheduled retries.
+
+For Vite development, leave the tutor server running on port 8787 in a second terminal and run `npm run dev`. The production Node process serves both the built app and its API. Its default binding is loopback. For personal hosted access from iPhone with the laptop asleep, deploy on an always-on Node host behind HTTPS, set `HOST=0.0.0.0`, `TUTOR_PASSWORD` and `GROQ_API_KEY` as server secrets, and preserve the public Host header. Sign in as `learner`. Browser progress remains device-local. Account usage is subject to your Groq plan. [Groq models](https://console.groq.com/docs/models) · [Rate limits](https://console.groq.com/docs/rate-limits)
+
+
 ## What’s inside
 
 ### 1. 8 Interactive Board-First Chapters

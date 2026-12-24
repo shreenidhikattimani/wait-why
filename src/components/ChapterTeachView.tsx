@@ -1,3 +1,6 @@
+import { BoardPractice } from './BoardPractice.tsx';
+import { LiveTutorControls } from './LiveTutorControls.tsx';
+import { useLiveTutor } from '../lib/useLiveTutor.ts';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   advanceGenericStep,
@@ -58,6 +61,7 @@ export function ChapterTeachView({
   const autoAdvanceRef = useRef(autoAdvance);
   autoAdvanceRef.current = autoAdvance;
 
+  const live = useLiveTutor(chapter.id, boardRef);
   const [typedQuestion, setTypedQuestion] = useState('');
   const [voiceListening, setVoiceListening] = useState(false);
   const voiceRef = useRef<VoiceSession | null>(null);
@@ -106,6 +110,7 @@ export function ChapterTeachView({
   useEffect(() => {
     return () => {
       voiceRef.current?.stop();
+      voiceRef.current = null;
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
       speech.cancel('left chapter board');
     };
@@ -222,6 +227,7 @@ export function ChapterTeachView({
   };
 
   const handleSelectStep = (stepId: string) => {
+    live.cancel();
     speech.cancel('interrupted by board tap');
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
@@ -256,12 +262,19 @@ export function ChapterTeachView({
 
   const handleTypedSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!boardRef.current.askingStepId || !typedQuestion.trim()) return;
-    const asking = steps.find((s) => s.id === boardRef.current.askingStepId);
+    askBoard(typedQuestion);
+  };
+
+  const askBoard = (input: string) => {
+    const question = input.trim().slice(0, 700);
+    const id = boardRef.current.askingStepId;
+    if (!id || !question || boardRef.current.phase !== 'interrupted') return;
+    const asking = steps.find(s => s.id === id);
     if (!asking) return;
-    const trimmed = typedQuestion.trim();
+    const fallback = matchStepTypedReply(asking, question);
+    speech.cancel('learner question');
     setTypedQuestion('');
-    handleFollowUp(matchStepTypedReply(asking, trimmed), trimmed);
+    void live.ask(question, fallback, handleFollowUp);
   };
 
   const handleToggleVoice = () => {
@@ -276,10 +289,10 @@ export function ChapterTeachView({
     if (!asking) return;
     speech.cancel('voice question');
     setVoiceListening(true);
+    const voiceToken = boardRef.current.interruptToken;
     voiceRef.current = startVoiceInput({
       onTranscript: (text) => {
-        handleFollowUp(matchStepTypedReply(asking, text), text);
-        setTypedQuestion('');
+        if (boardRef.current.interruptToken === voiceToken && voiceRef.current) askBoard(text);
       },
       onEnd: () => {
         setVoiceListening(false);
@@ -310,6 +323,9 @@ export function ChapterTeachView({
 
   const glanceTarget: StepId =
     currentStep.order === 0 ? 's100' : currentStep.order === 1 ? 's120' : 's96';
+
+  const lastReply = board.replies.at(-1);
+  const boardNote = lastReply?.id.startsWith('live-tutor-') ? lastReply.visualHint : null;
 
   return (
     <div className={`teach-view ${isInterrupted ? 'has-doubt-open' : ''}`}>
@@ -348,6 +364,12 @@ export function ChapterTeachView({
             onChangeCreatureColor={onChangeCreatureColor}
           />
 
+          {askingStep && boardNote && (
+            <aside className="tutor-board-note" aria-label="Live board note">
+              <strong>About {askingStep.label}</strong>
+              <span>{boardNote}</span>
+            </aside>
+          )}
           <section className="caption-strip" aria-label="Tutor caption">
             <div className="caption-strip__body">
               <div className="caption-strip__meta">
@@ -487,7 +509,7 @@ export function ChapterTeachView({
                     <p className="reply-bubble__user">You asked: “{entry.userQuestion}”</p>
                   )}
                   <p className="reply-bubble__text">{entry.text}</p>
-                  {entry.visualHint && (
+                  {entry.visualHint && (entry !== lastReply || !boardNote) && (
                     <div className="reply-bubble__visual">{entry.visualHint}</div>
                   )}
                 </article>
@@ -507,7 +529,7 @@ export function ChapterTeachView({
                       key={extra.id}
                       type="button"
                       className="btn btn--chip"
-                      onClick={() => handleFollowUp(extra)}
+                      onClick={() => { live.cancel(); handleFollowUp(extra); }}
                     >
                       {extra.label}
                     </button>
@@ -515,6 +537,8 @@ export function ChapterTeachView({
                 </div>
               )}
 
+              <BoardPractice key={askingStep.id} chapterId={chapter.id} />
+              <LiveTutorControls enabled={live.enabled} status={live.status} toggle={live.toggle} ask={askBoard} />
               <form className="ask-form" onSubmit={handleTypedSubmit}>
                 <label htmlFor={`ask-${askingStep.id}`} className="sr-only">
                   Ask about {askingStep.label}
@@ -523,6 +547,7 @@ export function ChapterTeachView({
                   id={`ask-${askingStep.id}`}
                   type="text"
                   className="ask-form__input"
+                  maxLength={700}
                   value={typedQuestion}
                   onChange={(e) => setTypedQuestion(e.target.value)}
                   placeholder={`Ask about ${askingStep.label}…`}
@@ -548,7 +573,7 @@ export function ChapterTeachView({
               <button
                 type="button"
                 className="btn btn--secondary"
-                onClick={() => handleFollowUp(askingStep.anotherWayReply)}
+                onClick={() => { live.cancel(); handleFollowUp(askingStep.anotherWayReply); }}
               >
                 Another way
               </button>
@@ -556,6 +581,10 @@ export function ChapterTeachView({
                 type="button"
                 className="btn btn--primary"
                 onClick={() => {
+                  live.cancel();
+                  voiceRef.current?.stop();
+                  voiceRef.current = null;
+                  setVoiceListening(false);
                   speech.cancel('continue');
                   commitBoard(continueGenericInterrupt(boardRef.current, steps));
                 }}
