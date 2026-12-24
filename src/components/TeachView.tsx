@@ -1,3 +1,6 @@
+import { BoardPractice } from './BoardPractice.tsx';
+import { LiveTutorControls } from './LiveTutorControls.tsx';
+import { useLiveTutor } from '../lib/useLiveTutor.ts';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { LESSON_STEP_BY_ID, matchTypedReply } from '../data/chapter.ts';
 import {
@@ -79,6 +82,7 @@ export function TeachView({
   const autoAdvanceRef = useRef(autoAdvance);
   autoAdvanceRef.current = autoAdvance;
 
+  const live = useLiveTutor('percentages', boardRef);
   const [typedQuestion, setTypedQuestion] = useState('');
   const [voiceListening, setVoiceListening] = useState(false);
   const voiceRef = useRef<VoiceSession | null>(null);
@@ -132,6 +136,7 @@ export function TeachView({
   useEffect(() => {
     return () => {
       voiceRef.current?.stop();
+      voiceRef.current = null;
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
       speech.cancel('left lesson board');
     };
@@ -339,6 +344,7 @@ export function TeachView({
 
   const handleSelectBoardStep = (stepId: StepId) => {
     // Stop speech and board drawing IMMEDIATELY.
+    live.cancel();
     speech.cancel('interrupted by board tap');
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
@@ -377,16 +383,23 @@ export function TeachView({
 
   const handleTypedSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!boardRef.current.askingStepId || !typedQuestion.trim()) return;
-    const trimmed = typedQuestion.trim();
-    const matched = matchTypedReply(boardRef.current.askingStepId, trimmed);
+    askBoard(typedQuestion);
+  };
+
+  const askBoard = (input: string) => {
+    const question = input.trim().slice(0, 700);
+    const id = boardRef.current.askingStepId;
+    if (!id || !question || boardRef.current.phase !== 'interrupted') return;
+    const fallback = matchTypedReply(id, question);
+    speech.cancel('learner question');
     setTypedQuestion('');
-    handleFollowUp(matched, trimmed);
+    void live.ask(question, fallback, handleFollowUp);
   };
 
   const handleContinue = () => {
     voiceRef.current?.stop();
     setVoiceListening(false);
+    live.cancel();
     speech.cancel('continue');
     commitBoard(continueFromInterrupt(boardRef.current));
   };
@@ -400,14 +413,10 @@ export function TeachView({
     if (!boardRef.current.askingStepId) return;
     speech.cancel('voice question');
     setVoiceListening(true);
+    const voiceToken = boardRef.current.interruptToken;
     voiceRef.current = startVoiceInput({
       onTranscript: (text) => {
-        setTypedQuestion(text);
-        if (boardRef.current.askingStepId) {
-          const matched = matchTypedReply(boardRef.current.askingStepId, text);
-          handleFollowUp(matched, text);
-          setTypedQuestion('');
-        }
+        if (boardRef.current.interruptToken === voiceToken && voiceRef.current) askBoard(text);
       },
       onEnd: () => {
         setVoiceListening(false);
@@ -454,6 +463,9 @@ export function TeachView({
 
   const hasMoreSteps = currentStep.order < 2;
 
+  const lastReply = board.replies.at(-1);
+  const boardNote = lastReply?.id.startsWith('live-tutor-') ? lastReply.visualHint : null;
+
   return (
     <div className={`teach-view ${isInterrupted ? 'has-doubt-open' : ''}`}>
       {/* Compact top bar: Back, title, Mute */}
@@ -498,6 +510,12 @@ export function TeachView({
           />
 
           {/* Compact synchronized caption strip */}
+          {askingStep && boardNote && (
+            <aside className="tutor-board-note" aria-label="Live board note">
+              <strong>About {askingStep.label}</strong>
+              <span>{boardNote}</span>
+            </aside>
+          )}
           <section className="caption-strip" aria-label="Tutor caption">
             <div className="caption-strip__body">
               <div className="caption-strip__meta">
@@ -630,7 +648,7 @@ export function TeachView({
                     <p className="reply-bubble__user">You asked: “{entry.userQuestion}”</p>
                   )}
                   <p className="reply-bubble__text">{entry.text}</p>
-                  {entry.visualHint && (
+                  {entry.visualHint && (entry !== lastReply || !boardNote) && (
                     <div className="reply-bubble__visual">{entry.visualHint}</div>
                   )}
                 </article>
@@ -649,13 +667,15 @@ export function TeachView({
                     key={extra.id}
                     type="button"
                     className="btn btn--chip"
-                    onClick={() => handleFollowUp(extra)}
+                    onClick={() => { live.cancel(); handleFollowUp(extra); }}
                   >
                     {extra.label}
                   </button>
                 ))}
               </div>
 
+              <BoardPractice key={askingStep.id} chapterId={"percentages"} />
+              <LiveTutorControls enabled={live.enabled} status={live.status} toggle={live.toggle} ask={askBoard} />
               <form className="ask-form" onSubmit={handleTypedSubmit}>
                 <label htmlFor="ask-input" className="sr-only">
                   Ask about {askingStep.label}
@@ -664,6 +684,7 @@ export function TeachView({
                   id="ask-input"
                   type="text"
                   className="ask-form__input"
+                  maxLength={700}
                   value={typedQuestion}
                   onChange={(e) => setTypedQuestion(e.target.value)}
                   placeholder={`Ask about ${askingStep.label}…`}
@@ -695,7 +716,7 @@ export function TeachView({
               <button
                 type="button"
                 className="btn btn--secondary"
-                onClick={() => handleFollowUp(askingStep.anotherWayReply)}
+                onClick={() => { live.cancel(); handleFollowUp(askingStep.anotherWayReply); }}
                 data-testid="btn-another-way"
               >
                 Another way
